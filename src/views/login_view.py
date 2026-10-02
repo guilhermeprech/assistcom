@@ -63,9 +63,3 @@ class LoginView:
                 "Preencha usuário e senha."
             )
 
-
-# Testando a tela
-if __name__ == "__main__":
-    root = tk.Tk()
-    LoginView(root)
-    root.mainloop()

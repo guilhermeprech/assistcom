@@ -94,10 +94,3 @@ class ReconhecimentoView:
         self.label_mensagem.config(
             text="Câmera desligada"
         )
-
-
-# Testando a tela
-if __name__ == "__main__":
-    root = tk.Tk()
-    ReconhecimentoView(root)
-    root.mainloop()

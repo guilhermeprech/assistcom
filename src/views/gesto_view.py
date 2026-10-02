@@ -65,9 +65,3 @@ class GestoView:
                 "Preencha o nome e a mensagem do gesto."
             )
 
-
-# Testando a tela
-if __name__ == "__main__":
-    root = tk.Tk()
-    GestoView(root)
-    root.mainloop()

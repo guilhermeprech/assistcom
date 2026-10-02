@@ -48,9 +48,3 @@ class PrincipalView:
         )
         botao_sair.pack(pady=10)
 
-
-# Testando a tela
-if __name__ == "__main__":
-    root = tk.Tk()
-    PrincipalView(root)
-    root.mainloop()

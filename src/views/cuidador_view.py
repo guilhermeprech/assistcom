@@ -67,9 +67,3 @@ class CuidadorView:
                 "Preencha nome e e-mail."
             )
 
-
-# Testando a tela
-if __name__ == "__main__":
-    root = tk.Tk()
-    CuidadorView(root)
-    root.mainloop()

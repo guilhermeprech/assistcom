@@ -62,9 +62,3 @@ class DoenteView:
             "Dados preenchidos."
         )
 
-
-# Testando a tela
-if __name__ == "__main__":
-    root = tk.Tk()
-    DoenteView(root)
-    root.mainloop()

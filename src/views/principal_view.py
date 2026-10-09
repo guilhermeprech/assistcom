@@ -2,11 +2,12 @@ import tkinter as tk
 
 
 class PrincipalView:
-    def __init__(self, root):
+    def __init__(self, root, sessao, ao_sair):
         self.root = root
+        self.sessao = sessao
 
         self.root.title("Sistema de Comunicação por Gestos")
-        self.root.geometry("500x400")
+        self.root.geometry("500x500")
 
         titulo = tk.Label(
             self.root,
@@ -14,6 +15,7 @@ class PrincipalView:
             font=("Arial", 20)
         )
         titulo.pack(pady=30)
+        tk.Label(self.root, text=f"Bem-vindo(a), {sessao['nome']}").pack()
 
         botao_gesto = tk.Button(
             self.root,
@@ -44,7 +46,7 @@ class PrincipalView:
             text="Sair",
             width=25,
             height=2,
-            command=self.root.destroy
+            command=ao_sair
         )
         botao_sair.pack(pady=10)
 

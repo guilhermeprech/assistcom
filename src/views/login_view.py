@@ -1,10 +1,14 @@
 import tkinter as tk
 from tkinter import messagebox
+import sqlite3
+
+from src.controllers.usuario_controller import autenticar_usuario
 
 
 class LoginView:
-    def __init__(self, root):
+    def __init__(self, root, ao_autenticar):
         self.root = root
+        self.ao_autenticar = ao_autenticar
 
         self.root.title("Sistema de Comunicação por Gestos")
         self.root.geometry("400x300")
@@ -47,19 +51,30 @@ class LoginView:
             command=self.entrar
         )
         botao_entrar.pack(pady=20)
+        self.entry_usuario.focus_set()
+        self.root.bind("<Return>", lambda evento: self.entrar())
 
     def entrar(self):
-        usuario = self.entry_usuario.get()
+        usuario = self.entry_usuario.get().strip()
         senha = self.entry_senha.get()
 
-        if usuario and senha:
-            messagebox.showinfo(
-                "Login",
-                "Dados preenchidos."
-            )
-        else:
+        if not usuario or not senha:
             messagebox.showwarning(
                 "Atenção",
                 "Preencha usuário e senha."
             )
+            return
+
+        try:
+            sessao = autenticar_usuario(usuario, senha)
+        except sqlite3.Error:
+            messagebox.showerror("Login", "Não foi possível acessar o banco de dados.")
+            return
+        self.entry_senha.delete(0, tk.END)
+        if sessao is None:
+            messagebox.showwarning("Login", "Usuário ou senha inválidos.")
+            self.entry_senha.focus_set()
+            return
+        self.root.unbind("<Return>")
+        self.ao_autenticar(sessao)
 

@@ -1,7 +1,13 @@
 import tkinter as tk
 
+from src.views.doente_view import DoenteView
 
 class PrincipalView:
+
+    def abrir_cadastro_doente(self):
+        janela_cadastro = tk.Toplevel(self.root)
+        DoenteView(janela_cadastro)
+
     def __init__(self, root, sessao, ao_sair):
         self.root = root
         self.sessao = sessao
@@ -34,10 +40,12 @@ class PrincipalView:
         botao_cadastrar_gesto.pack(pady=10)
 
         botao_doente = tk.Button(
-            self.root,
+             self.root,
             text="Dados do Doente",
             width=25,
-            height=2
+            height=2,
+            command=self.abrir_cadastro_doente
+        
         )
         botao_doente.pack(pady=10)
 

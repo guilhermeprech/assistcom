@@ -1,5 +1,4 @@
 import tkinter as tk
-
 from src.database import criar_tabelas
 from src.controllers.usuario_controller import setup_inicial, migrar_senhas_legadas
 from src.views.login_view import LoginView

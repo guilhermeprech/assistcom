@@ -15,7 +15,7 @@ class LoginView:
 
         titulo = tk.Label(
             self.root,
-            text="Login",
+            text="Login do cuidador",
             font=("Arial", 20)
         )
         titulo.pack(pady=20)

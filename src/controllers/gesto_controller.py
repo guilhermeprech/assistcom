@@ -1,5 +1,4 @@
-
-from src.backend_gui.reconhecimento import Gesto
+from src.models.reconhecimento import Gesto
 
 
 class GestoController:

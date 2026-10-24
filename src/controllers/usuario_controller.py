@@ -1,257 +1,109 @@
+﻿from contextlib import closing
 from src.database import conectar
 from src.models.cuidador import Cuidador
 from src.models.doente import Doente
-from src.models.usuario import Usuario
 from src.seguranca import PREFIXO, gerar_hash, verificar_senha
 
 
-def cadastrar_usuario(usuario):
-    conexao = conectar()
-
-    try:
-        cursor = conexao.execute(
-            """
-            INSERT INTO usuarios (login, senha_hash, nome)
-            VALUES (?, ?, ?)
-        """,
-            (usuario.login, gerar_hash(usuario.senha), usuario.nome),
-        )
-
-        conexao.commit()
-        return cursor.lastrowid
-
-    finally:
-        conexao.close()
-
-
 def cadastrar_cuidador(cuidador):
-    conexao = conectar()
-
-    try:
-        cursor = conexao.execute(
-            """
-            INSERT INTO usuarios (login, senha_hash, nome)
-            VALUES (?, ?, ?)
-        """,
-            (cuidador.login, gerar_hash(cuidador.senha), cuidador.nome),
-        )
-
+    with closing(conectar()) as c, c:
+        cursor = c.execute('INSERT INTO usuarios(login, senha_hash, nome) VALUES (?, ?, ?)',
+                           (cuidador.login, gerar_hash(cuidador.senha), cuidador.nome))
         usuario_id = cursor.lastrowid
-
-        conexao.execute(
-            """
-            INSERT INTO cuidadores (usuario_id, email, telefone)
-            VALUES (?, ?, ?)
-        """,
-            (usuario_id, cuidador.email, cuidador.telefone),
-        )
-
-        conexao.commit()
+        c.execute('INSERT INTO cuidadores(usuario_id, email, telefone) VALUES (?, ?, ?)',
+                  (usuario_id, cuidador.email, cuidador.telefone))
         return usuario_id
-
-    except Exception:
-        conexao.rollback()
-        raise
-
-    finally:
-        conexao.close()
-
-
-def cadastrar_doente(doente):
-    conexao = conectar()
-
-    try:
-        cursor = conexao.execute(
-            """
-            INSERT INTO usuarios (login, senha_hash, nome)
-            VALUES (?, ?, ?)
-        """,
-            (doente.login, gerar_hash(doente.senha), doente.nome),
-        )
-
-        usuario_id = cursor.lastrowid
-
-        conexao.execute(
-            """
-            INSERT INTO doentes
-            (usuario_id, observacoes, diagnostico,
-             necessidades, idade, alergias, medicacoes)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """,
-            (
-                usuario_id,
-                doente.observacoes,
-                doente.diagnostico,
-                doente.necessidades,
-                doente.idade,
-                doente.alergias,
-                doente.medicacoes,
-            ),
-        )
-
-        conexao.commit()
-        return usuario_id
-
-    except Exception:
-        conexao.rollback()
-        raise
-
-    finally:
-        conexao.close()
 
 
 def listar_usuarios():
-    conexao = conectar()
-
-    usuarios = conexao.execute("""
-        SELECT id, nome, login
-        FROM usuarios
-    """).fetchall()
-
-    conexao.close()
-    return usuarios
+    with closing(conectar()) as c:
+        return c.execute('SELECT id, nome, login FROM usuarios').fetchall()
 
 
 def usuario_existe(login):
-    conexao = conectar()
-
-    usuario = conexao.execute(
-        "SELECT id FROM usuarios WHERE login = ?", (login,)
-    ).fetchone()
-
-    conexao.close()
-
-    return usuario is not None
+    with closing(conectar()) as c:
+        return c.execute('SELECT id FROM usuarios WHERE login = ?', (login,)).fetchone() is not None
 
 
 def migrar_senhas_legadas():
-    """Converte as senhas em texto dos cadastros antigos em uma transação."""
-    conexao = conectar()
-    try:
-        with conexao:
-            for usuario_id, senha in conexao.execute(
-                "SELECT id, senha_hash FROM usuarios"
-            ).fetchall():
-                if not senha.startswith(PREFIXO):
-                    conexao.execute(
-                        "UPDATE usuarios SET senha_hash = ? WHERE id = ?",
-                        (gerar_hash(senha), usuario_id),
-                    )
-    finally:
-        conexao.close()
+    with closing(conectar()) as c, c:
+        for usuario_id, senha in c.execute('SELECT id, senha_hash FROM usuarios').fetchall():
+            if not senha.startswith(PREFIXO):
+                c.execute('UPDATE usuarios SET senha_hash = ? WHERE id = ?', (gerar_hash(senha), usuario_id))
 
 
 def autenticar_usuario(login, senha):
     if not login.strip() or not senha:
         return None
-    conexao = conectar()
-    try:
-        usuario = conexao.execute(
-            """SELECT u.id, u.nome, u.login, u.senha_hash,
-                      CASE WHEN c.usuario_id IS NOT NULL THEN 'cuidador'
-                           WHEN d.usuario_id IS NOT NULL THEN 'doente'
-                           ELSE 'usuario' END
-               FROM usuarios u
-               LEFT JOIN cuidadores c ON c.usuario_id = u.id
-               LEFT JOIN doentes d ON d.usuario_id = u.id
-               WHERE u.login = ?""",
-            (login.strip(),),
-        ).fetchone()
+    with closing(conectar()) as c:
+        usuario = c.execute('''SELECT u.id, u.nome, u.login, u.senha_hash
+            FROM usuarios u JOIN cuidadores c ON c.usuario_id = u.id
+            WHERE u.login = ?''', (login.strip(),)).fetchone()
         if usuario is None or not verificar_senha(senha, usuario[3]):
             return None
-        return dict(id=usuario[0], nome=usuario[1], login=usuario[2], perfil=usuario[4])
-    finally:
-        conexao.close()
+        return dict(id=usuario[0], nome=usuario[1], login=usuario[2], perfil='cuidador')
+
+
+def _paciente_do_cuidador(c, cuidador_id):
+    cuidador = c.execute('SELECT doente_id FROM cuidadores WHERE usuario_id = ?', (cuidador_id,)).fetchone()
+    if cuidador is None:
+        raise ValueError('Conta de cuidador não encontrada.')
+    return cuidador[0]
+
+
+def buscar_dados_doente(cuidador_id):
+    with closing(conectar()) as c:
+        doente_id = _paciente_do_cuidador(c, cuidador_id)
+        return c.execute('''SELECT nome, idade, diagnostico, necessidades,
+            alergias, medicacoes, observacoes FROM doentes WHERE id = ?''', (doente_id,)).fetchone()
+
+
+def listar_pacientes_sem_cuidador():
+    with closing(conectar()) as c:
+        return c.execute('''SELECT id, nome FROM doentes WHERE id NOT IN
+            (SELECT doente_id FROM cuidadores WHERE doente_id IS NOT NULL)''').fetchall()
+
+
+def vincular_paciente(cuidador_id, paciente_id):
+    with closing(conectar()) as c, c:
+        c.execute('BEGIN IMMEDIATE')
+        if _paciente_do_cuidador(c, cuidador_id) is not None:
+            raise ValueError('Esta conta já possui um paciente.')
+        if not c.execute('SELECT id FROM doentes WHERE id = ?', (paciente_id,)).fetchone():
+            raise ValueError('Paciente não encontrado.')
+        if c.execute('SELECT usuario_id FROM cuidadores WHERE doente_id = ?', (paciente_id,)).fetchone():
+            raise ValueError('Paciente já vinculado a outro cuidador.')
+        c.execute('UPDATE cuidadores SET doente_id = ? WHERE usuario_id = ?', (paciente_id, cuidador_id))
+
+
+def salvar_dados_doente(cuidador_id, nome, idade, diagnostico, necessidades, alergias, medicacoes, observacoes):
+    if not nome.strip() or not isinstance(idade, int) or idade < 0:
+        raise ValueError('Informe nome e idade inteira não negativa.')
+    valores = (nome.strip(), idade, diagnostico, necessidades, alergias, medicacoes, observacoes)
+    with closing(conectar()) as c, c:
+        doente_id = _paciente_do_cuidador(c, cuidador_id)
+        if doente_id is None:
+            cursor = c.execute('''INSERT INTO doentes
+                (nome, idade, diagnostico, necessidades, alergias, medicacoes, observacoes)
+                VALUES (?, ?, ?, ?, ?, ?, ?)''', valores)
+            doente_id = cursor.lastrowid
+            c.execute('UPDATE cuidadores SET doente_id = ? WHERE usuario_id = ?', (doente_id, cuidador_id))
+        else:
+            c.execute('''UPDATE doentes SET nome=?, idade=?, diagnostico=?, necessidades=?,
+                alergias=?, medicacoes=?, observacoes=? WHERE id=?''', (*valores, doente_id))
+        return doente_id
+
+
+def cadastrar_doente(doente, cuidador_id):
+    return salvar_dados_doente(cuidador_id, doente.nome, doente.idade, doente.diagnostico,
+                              doente.necessidades, doente.alergias, doente.medicacoes, doente.observacoes)
 
 
 def setup_inicial():
-    if not usuario_existe("teste"):
-        usuario = Usuario("teste", "1234", "Usuário Teste")
-        cadastrar_usuario(usuario)
-
-    if not usuario_existe("maria"):
-        cuidador = Cuidador("maria", "1234", "Maria", "maria@email.com", "54999999999")
-        cadastrar_cuidador(cuidador)
-
-    if not usuario_existe("joao"):
-        doente = Doente(
-            "joao",
-            "1234",
-            "João",
-            "Precisa de acompanhamento",
-            "Diagnóstico de exemplo",
-            "Ajuda na comunicação",
-            65,
-            "Nenhuma",
-            "Nenhuma",
-        )
-        cadastrar_doente(doente)
-
-
-def buscar_dados_doente(usuario_id):
-    conexao = conectar()
-
-    try:
-        return conexao.execute(
-            """
-            SELECT u.nome, d.idade, d.diagnostico,
-                   d.necessidades, d.alergias,
-                   d.medicacoes, d.observacoes
-            FROM usuarios u
-            LEFT JOIN doentes d ON d.usuario_id = u.id
-            WHERE u.id = ?
-        """,
-            (usuario_id,),
-        ).fetchone()
-    finally:
-        conexao.close()
-
-
-def salvar_dados_doente(
-    usuario_id,
-    nome,
-    idade,
-    diagnostico,
-    necessidades,
-    alergias,
-    medicacoes,
-    observacoes,
-):
-    conexao = conectar()
-
-    try:
-        with conexao:
-            conexao.execute(
-                """
-                UPDATE usuarios SET nome = ? WHERE id = ?
-            """,
-                (nome, usuario_id),
-            )
-
-            conexao.execute(
-                """
-                INSERT INTO doentes (
-                    usuario_id, idade, diagnostico, necessidades,
-                    alergias, medicacoes, observacoes
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(usuario_id) DO UPDATE SET
-                    idade = excluded.idade,
-                    diagnostico = excluded.diagnostico,
-                    necessidades = excluded.necessidades,
-                    alergias = excluded.alergias,
-                    medicacoes = excluded.medicacoes,
-                    observacoes = excluded.observacoes
-            """,
-                (
-                    usuario_id,
-                    idade,
-                    diagnostico,
-                    necessidades,
-                    alergias,
-                    medicacoes,
-                    observacoes,
-                ),
-            )
-    finally:
-        conexao.close()
+    # Não modifica contas nem vínculos de bancos já existentes.
+    with closing(conectar()) as c:
+        if c.execute('SELECT COUNT(*) FROM usuarios').fetchone()[0] or c.execute('SELECT COUNT(*) FROM doentes').fetchone()[0]:
+            return
+    cuidador_id = cadastrar_cuidador(Cuidador('maria', '1234', 'Maria', 'maria@email.com', '54999999999'))
+    cadastrar_doente(Doente('João', 'Precisa de acompanhamento', 'Diagnóstico de exemplo',
+                           'Ajuda na comunicação', 65, 'Nenhuma', 'Nenhuma'), cuidador_id)

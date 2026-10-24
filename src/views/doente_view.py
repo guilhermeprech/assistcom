@@ -1,8 +1,9 @@
 import sqlite3
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 
 from src.controllers.usuario_controller import buscar_dados_doente, salvar_dados_doente
+from src.controllers.usuario_controller import listar_pacientes_sem_cuidador, vincular_paciente
 
 
 class DoenteView:
@@ -10,10 +11,10 @@ class DoenteView:
         self.root = root
         self.usuario_id = usuario_id
 
-        self.root.title("Cadastro do Doente")
-        self.root.geometry("500x700")
+        self.root.title("Cadastro do Paciente")
+        self.root.geometry("500x850")
 
-        titulo = tk.Label(self.root, text="Dados do Doente", font=("Arial", 20))
+        titulo = tk.Label(self.root, text="Dados do Paciente", font=("Arial", 20))
         titulo.pack(pady=20)
 
         tk.Label(self.root, text="Nome").pack()
@@ -53,14 +54,20 @@ class DoenteView:
     def carregar(self):
         try:
             dados = buscar_dados_doente(self.usuario_id)
-        except sqlite3.Error:
+        except (sqlite3.Error, ValueError):
             messagebox.showerror("Erro", "Não foi possível carregar os dados.")
             self.root.destroy()
             return
 
         if dados is None:
-            messagebox.showerror("Erro", "Usuário não encontrado.")
-            self.root.destroy()
+            self.pacientes_legados = listar_pacientes_sem_cuidador()
+            if self.pacientes_legados and not hasattr(self, 'seletor_paciente'):
+                tk.Label(self.root, text='Ou vincule um cadastro existente sem cuidador:').pack()
+                self.seletor_paciente = ttk.Combobox(self.root, state='readonly', width=40,
+                    values=[f'{p[0]} — {p[1]}' for p in self.pacientes_legados])
+                self.seletor_paciente.pack()
+                self.botao_vincular = tk.Button(self.root, text='Vincular paciente existente', command=self.vincular)
+                self.botao_vincular.pack(pady=5)
             return
 
         campos = [
@@ -78,6 +85,19 @@ class DoenteView:
 
         self.text_observacoes.delete("1.0", tk.END)
         self.text_observacoes.insert("1.0", dados[6] or "")
+
+    def vincular(self):
+        indice = self.seletor_paciente.current()
+        if indice < 0:
+            return
+        try:
+            vincular_paciente(self.usuario_id, self.pacientes_legados[indice][0])
+        except (sqlite3.Error, ValueError) as erro:
+            messagebox.showerror('Paciente', str(erro), parent=self.root)
+            return
+        self.seletor_paciente.config(state='disabled')
+        self.botao_vincular.config(state='disabled')
+        self.carregar()
 
     def salvar(self):
         nome = self.entry_nome.get().strip()
@@ -108,7 +128,7 @@ class DoenteView:
                 self.entry_medicacoes.get().strip(),
                 self.text_observacoes.get("1.0", "end-1c").strip(),
             )
-        except sqlite3.Error:
+        except (sqlite3.Error, ValueError):
             messagebox.showerror("Erro", "Não foi possível salvar os dados.")
             return
 

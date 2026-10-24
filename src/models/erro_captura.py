@@ -1,9 +1,9 @@
 class ErroCaptura:
     def gesto_nao_reconhecido(self):
-        return "Gesto não reconhecido"
+        return "Gesto nao reconhecido"
 
     def camera_indisponivel(self):
-        return "Câmera indisponível"
+        return "Camera indisponível"
 
     def iluminacao_inadequada(self):
         return "Iluminação inadequada"

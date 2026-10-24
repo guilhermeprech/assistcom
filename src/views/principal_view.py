@@ -1,7 +1,11 @@
 import tkinter as tk
+from tkinter import messagebox
+import sqlite3
 
 from src.views.doente_view import DoenteView
+from src.views.gesto_view import GestoView
 from src.views.reconhecimento_view import ReconhecimentoView
+from src.controllers.usuario_controller import buscar_dados_doente
 
 class PrincipalView:
 
@@ -10,12 +14,41 @@ class PrincipalView:
         DoenteView(janela_cadastro, self.sessao["id"])
 
     def abrir_reconhecimento(self):
+        if not self.tem_paciente():
+            return
         janela = tk.Toplevel(self.root)
-        ReconhecimentoView(janela)
+        ReconhecimentoView(janela, self.sessao['id'])
+
+    def tem_paciente(self):
+        try:
+            dados = buscar_dados_doente(self.sessao['id'])
+        except (sqlite3.Error, ValueError):
+            messagebox.showerror('Paciente', 'Não foi possível consultar o paciente.')
+            return False
+        if dados is None:
+            messagebox.showinfo('Paciente', 'Cadastre os dados do paciente primeiro.')
+            self.abrir_cadastro_doente()
+            return False
+        return True
+
+    def abrir_mensagens(self):
+        if self.tem_paciente():
+            GestoView(tk.Toplevel(self.root), self.sessao['id'])
+
+    def sair(self):
+        for janela in self.root.winfo_children():
+            if isinstance(janela, tk.Toplevel):
+                view = getattr(janela, 'reconhecimento_view', None)
+                if view:
+                    view.fechar_janela()
+                else:
+                    janela.destroy()
+        self.ao_sair()
 
     def __init__(self, root, sessao, ao_sair):
         self.root = root
         self.sessao = sessao
+        self.ao_sair = ao_sair
 
 
         self.root.title("Sistema de Comunicação por Gestos")
@@ -27,7 +60,7 @@ class PrincipalView:
 
         botao_gesto = tk.Button(
             self.root,
-            text="Reconhecer Gesto",
+            text="Iniciar comunicação",
             width=25,
             height=2,
             command=self.abrir_reconhecimento
@@ -35,13 +68,14 @@ class PrincipalView:
         botao_gesto.pack(pady=10)
 
         botao_cadastrar_gesto = tk.Button(
-            self.root, text="Cadastrar Gestos", width=25, height=2
+            self.root, text="Configurar mensagens", width=25, height=2,
+            command=self.abrir_mensagens
         )
         botao_cadastrar_gesto.pack(pady=10)
 
         botao_doente = tk.Button(
             self.root,
-            text="Dados do Doente",
+            text="Dados do paciente",
             width=25,
             height=2,
             command=self.abrir_cadastro_doente,
@@ -49,6 +83,6 @@ class PrincipalView:
         botao_doente.pack(pady=10)
 
         botao_sair = tk.Button(
-            self.root, text="Sair", width=25, height=2, command=ao_sair
+            self.root, text="Sair", width=25, height=2, command=self.sair
         )
         botao_sair.pack(pady=10)

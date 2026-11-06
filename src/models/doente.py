@@ -1,11 +1,9 @@
-from .usuario import Usuario
+class Doente:
+    """Pessoa assistida: cadastro clínico, sem credenciais de acesso."""
 
-
-class Doente(Usuario):
-    def __init__(self, login, senha, nome, observacoes,
-                 diagnostico, necessidades, idade, alergias,
-                 medicacoes):
-        super().__init__(login, senha, nome)
+    def __init__(self, nome, observacoes="", diagnostico="", necessidades="",
+                 idade=None, alergias="", medicacoes=""):
+        self.nome = nome
         self.observacoes = observacoes
         self.diagnostico = diagnostico
         self.necessidades = necessidades

@@ -6,11 +6,15 @@ import cv2
 from PIL import Image, ImageTk
 
 from src.controllers.gesto_controller import GestoController
+from src.controllers.mensagem_controller import listar_mensagens
 
 
 class ReconhecimentoView:
-    def __init__(self, root):
+    def __init__(self, root, cuidador_id):
         self.root = root
+        self.root.reconhecimento_view = self
+        self.cuidador_id = cuidador_id
+        self.mensagens = {}
         self.controller = GestoController()
 
         self.camera_ativa = False
@@ -93,6 +97,7 @@ class ReconhecimentoView:
             return
 
         try:
+            self.mensagens = listar_mensagens(self.cuidador_id)
             self.controller.iniciar_reconhecimento()
         except Exception as erro:
             messagebox.showerror(
@@ -151,15 +156,11 @@ class ReconhecimentoView:
                 text=gesto
             )
 
-            mensagens = {
-                "Mao aberta": "Mão aberta detectada",
-                "Punho fechado": "Punho fechado detectado",
-                "Tres dedos": "Três dedos detectados",
-            }
-
             self.label_mensagem.config(
-                text=mensagens.get(
+                text=self.mensagens.get(
                     gesto,
+                    "Mensagem não configurada" if gesto in
+                    ('Mao aberta', 'Punho fechado', 'Tres dedos') else
                     "Aguardando reconhecimento..."
                 )
             )

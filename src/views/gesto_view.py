@@ -1,67 +1,41 @@
+﻿import sqlite3
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
+from src.controllers.mensagem_controller import GESTOS, listar_mensagens, salvar_mensagem
 
 
 class GestoView:
-    def __init__(self, root):
+    def __init__(self, root, cuidador_id):
         self.root = root
+        self.cuidador_id = cuidador_id
+        root.title('Mensagens do paciente')
+        root.geometry('500x360')
+        tk.Label(root, text='Configurar mensagens', font=('Arial', 20)).pack(pady=20)
+        tk.Label(root, text='Gesto reconhecido pela câmera').pack()
+        self.gesto = ttk.Combobox(root, values=GESTOS, state='readonly', width=35)
+        self.gesto.pack(pady=5)
+        self.gesto.bind('<<ComboboxSelected>>', self.carregar)
+        tk.Label(root, text='Mensagem que o paciente deseja comunicar').pack()
+        self.mensagem = tk.Entry(root, width=50)
+        self.mensagem.pack(pady=10)
+        tk.Button(root, text='Salvar mensagem', command=self.salvar).pack(pady=15)
+        tk.Label(root, text='Exemplo: mão aberta → Preciso de água.').pack()
+        self.gesto.current(0)
+        self.carregar()
 
-        self.root.title("Cadastro de Gestos")
-        self.root.geometry("500x400")
-
-        titulo = tk.Label(
-            self.root,
-            text="Cadastro de Gestos",
-            font=("Arial", 20)
-        )
-        titulo.pack(pady=20)
-
-        tk.Label(self.root, text="Nome do Gesto").pack()
-        self.entry_nome = tk.Entry(
-            self.root,
-            width=40
-        )
-        self.entry_nome.pack(pady=5)
-
-        tk.Label(self.root, text="Mensagem Associada").pack()
-        self.entry_mensagem = tk.Entry(
-            self.root,
-            width=40
-        )
-        self.entry_mensagem.pack(pady=5)
-
-        tk.Label(
-            self.root,
-            text="Descrição / Dados para reconhecimento"
-        ).pack()
-
-        self.text_descricao = tk.Text(
-            self.root,
-            width=40,
-            height=5
-        )
-        self.text_descricao.pack(pady=5)
-
-        botao_salvar = tk.Button(
-            self.root,
-            text="Salvar Gesto",
-            width=20,
-            command=self.salvar
-        )
-        botao_salvar.pack(pady=20)
+    def carregar(self, evento=None):
+        try:
+            mensagens = listar_mensagens(self.cuidador_id)
+        except (sqlite3.Error, ValueError) as erro:
+            messagebox.showerror('Mensagens', str(erro), parent=self.root)
+            return
+        self.mensagem.delete(0, tk.END)
+        self.mensagem.insert(0, mensagens.get(self.gesto.get(), ''))
 
     def salvar(self):
-        nome = self.entry_nome.get()
-        mensagem = self.entry_mensagem.get()
-
-        if nome and mensagem:
-            messagebox.showinfo(
-                "Gesto",
-                "Dados do gesto preenchidos."
-            )
-        else:
-            messagebox.showwarning(
-                "Atenção",
-                "Preencha o nome e a mensagem do gesto."
-            )
-
+        try:
+            salvar_mensagem(self.cuidador_id, self.gesto.get(), self.mensagem.get())
+        except (sqlite3.Error, ValueError) as erro:
+            messagebox.showerror('Mensagens', str(erro), parent=self.root)
+            return
+        messagebox.showinfo('Mensagens', 'Mensagem salva. Reinicie a câmera se estiver em uso.', parent=self.root)

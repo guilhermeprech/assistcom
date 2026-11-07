@@ -98,6 +98,7 @@ class ReconhecimentoView:
 
         try:
             self.mensagens = listar_mensagens(self.cuidador_id)
+            self.controller.carregar_gestos_cadastrados(self.cuidador_id)
             self.controller.iniciar_reconhecimento()
         except Exception as erro:
             messagebox.showerror(

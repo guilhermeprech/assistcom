@@ -4,10 +4,10 @@ from tkinter import messagebox
 import sqlite3
 
 from src.views.doente_view import DoenteView
-from src.views.gesto_view import GestoView
 from src.views.reconhecimento_view import ReconhecimentoView
 from src.views.cadastro_movimento_view import CadastroMovimentoView
 from src.controllers.usuario_controller import buscar_dados_doente
+from src.views.gerenciar_gestos_view import GerenciarGestosView
 
 
 class PrincipalView:
@@ -43,12 +43,10 @@ class PrincipalView:
 
         return True
 
-    def abrir_mensagens(self):
+    def abrir_gerenciar_gestos(self):
         if self.tem_paciente():
-            GestoView(
-                tk.Toplevel(self.root),
-                self.sessao["id"]
-            )
+            janela = tk.Toplevel(self.root)
+            GerenciarGestosView(janela, self.sessao["id"])
 
     def abrir_cadastro_movimento(self):
         if self.tem_paciente():
@@ -96,23 +94,14 @@ class PrincipalView:
         )
         botao_gesto.pack(pady=10)
 
-        botao_cadastrar_gesto = tk.Button(
+        botao_gerenciar = tk.Button(
             self.root,
-            text="Configurar mensagens",
+            text="Gerenciar gestos",
             width=25,
             height=2,
-            command=self.abrir_mensagens
+            command=self.abrir_gerenciar_gestos
         )
-        botao_cadastrar_gesto.pack(pady=10)
-
-        botao_movimento = tk.Button(
-            self.root,
-            text="Cadastrar movimento",
-            width=25,
-            height=2,
-            command=self.abrir_cadastro_movimento
-        )
-        botao_movimento.pack(pady=10)
+        botao_gerenciar.pack(pady=10)
 
         botao_doente = tk.Button(
             self.root,

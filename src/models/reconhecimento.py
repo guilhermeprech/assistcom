@@ -46,7 +46,7 @@ class Gesto:
         self.camera = None
         self.detector_maos = None
 
-        # Guarda os 21 pontos da última mão detectada
+        # Guarda os pontos da última mão detectada
         self.ultimos_landmarks = None
         self.amostras_cadastradas = []
 
@@ -89,41 +89,6 @@ class Gesto:
             return None
 
         return camera
-
-    # reconhecimento de dedos
-
-    def contar_dedos(self, landmarks):
-        dedos = 0
-
-        for ponta, articulacao in [
-            (8, 6),
-            (12, 10),
-            (16, 14),
-            (20, 18)
-        ]:
-            if landmarks[ponta].y < landmarks[articulacao].y:
-                dedos += 1
-
-        return dedos
-
-    def verificar_polegar(self, landmarks):
-        return landmarks[4].y < landmarks[3].y
-
-    def interpretar_gesto(
-        self,
-        quantidade_dedos,
-        polegar_levantado
-    ):
-        if quantidade_dedos == 4:
-            return "Mao aberta"
-
-        if quantidade_dedos == 0:
-            return "Punho fechado"
-
-        if quantidade_dedos == 3:
-            return "Tres dedos"
-
-        return self.erro_captura.gesto_nao_reconhecido()
 
     # inicializar captura
 
@@ -273,34 +238,19 @@ class Gesto:
             timestamp
         )
 
-        gesto = "Nenhum gesto"
-
-        # limpa os pontos do frame anterior
+        gesto = "Nenhum gesto reconhecido"
         self.ultimos_landmarks = None
 
         if resultado.hand_landmarks:
             landmarks = resultado.hand_landmarks[0]
 
-            # armazena os 21 pontos da mão
+            # Guarda os 21 pontos da mão
             self.ultimos_landmarks = [
                 (ponto.x, ponto.y, ponto.z)
                 for ponto in landmarks
             ]
 
             self.desenhar_mao(frame, landmarks)
-
-            quantidade_dedos = self.contar_dedos(
-                landmarks
-            )
-
-            polegar_levantado = self.verificar_polegar(
-                landmarks
-            )
-
-            gesto = self.interpretar_gesto(
-                quantidade_dedos,
-                polegar_levantado
-            )
 
             gesto_cadastrado = self.reconhecer_gesto_cadastrado(
                 self.ultimos_landmarks

@@ -100,3 +100,61 @@ def buscar_amostras_gestos(cuidador_id):
                 amostras.append((nome, pontos))
 
         return amostras
+
+
+def editar_gesto(cuidador_id, gesto_id, nome, mensagem):
+    nome = nome.strip()
+    mensagem = mensagem.strip()
+
+    if not nome or not mensagem:
+        raise ValueError("Preencha o nome e a mensagem do gesto.")
+
+    with closing(conectar()) as conexao:
+        with conexao:
+            doente_id = _paciente_do_cuidador(conexao, cuidador_id)
+
+            if doente_id is None:
+                raise ValueError("Paciente não encontrado.")
+
+            gesto = conexao.execute(
+                """SELECT id FROM gestos
+                   WHERE id = ? AND doente_id = ?""",
+                (gesto_id, doente_id)
+            ).fetchone()
+
+            if gesto is None:
+                raise ValueError("Gesto não encontrado.")
+
+            duplicado = conexao.execute(
+                """SELECT id FROM gestos
+                   WHERE doente_id = ? AND nome = ? AND id != ?""",
+                (doente_id, nome, gesto_id)
+            ).fetchone()
+
+            if duplicado:
+                raise ValueError("Já existe um gesto com esse nome.")
+
+            conexao.execute(
+                """UPDATE gestos
+                   SET nome = ?, mensagem = ?
+                   WHERE id = ? AND doente_id = ?""",
+                (nome, mensagem, gesto_id, doente_id)
+            )
+
+
+def excluir_gesto(cuidador_id, gesto_id):
+    with closing(conectar()) as conexao:
+        with conexao:
+            doente_id = _paciente_do_cuidador(conexao, cuidador_id)
+
+            if doente_id is None:
+                raise ValueError("Paciente não encontrado.")
+
+            cursor = conexao.execute(
+                """DELETE FROM gestos
+                   WHERE id = ? AND doente_id = ?""",
+                (gesto_id, doente_id)
+            )
+
+            if cursor.rowcount == 0:
+                raise ValueError("Gesto não encontrado.")

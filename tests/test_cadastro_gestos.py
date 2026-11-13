@@ -90,3 +90,37 @@ def test_impedir_amostra_invalida(banco_teste):
 
 def test_listar_gestos_sem_cadastro(banco_teste):
     assert controller.listar_gestos(1) == []
+
+
+def test_editar_gesto(banco_teste):
+    gesto_id = controller.cadastrar_gesto(
+        1, "Dois dedos", "Preciso de ajuda", [[0.5] * 63]
+    )
+
+    controller.editar_gesto(
+        1, gesto_id, "Sinal de ajuda", "Preciso de atendimento"
+    )
+
+    gestos = controller.listar_gestos(1)
+
+    assert len(gestos) == 1
+    assert gestos[0][1] == "Sinal de ajuda"
+    assert gestos[0][2] == "Preciso de atendimento"
+    assert gestos[0][3] == 1
+
+
+def test_excluir_gesto(banco_teste):
+    gesto_id = controller.cadastrar_gesto(
+        1, "Dois dedos", "Preciso de ajuda", [[0.5] * 63]
+    )
+
+    controller.excluir_gesto(1, gesto_id)
+
+    assert controller.listar_gestos(1) == []
+
+    with banco_teste() as conexao:
+        total = conexao.execute(
+            "SELECT COUNT(*) FROM amostras_gestos"
+        ).fetchone()[0]
+
+    assert total == 0

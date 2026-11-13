@@ -1,4 +1,5 @@
 from src.models.reconhecimento import Gesto
+from src.controllers.cadastro_gesto_controller import buscar_amostras_gestos
 
 
 class GestoController:
@@ -13,3 +14,7 @@ class GestoController:
 
     def parar_reconhecimento(self):
         self.reconhecimento.parar_captura()
+
+    def carregar_gestos_cadastrados(self, cuidador_id):
+        amostras = buscar_amostras_gestos(cuidador_id)
+        self.reconhecimento.configurar_amostras(amostras)

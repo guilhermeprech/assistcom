@@ -38,6 +38,10 @@ def criar_tabelas():
                 id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL,
                 mensagem TEXT NOT NULL, descricao TEXT,
                 doente_id INTEGER REFERENCES doentes(id), UNIQUE(doente_id, nome))''')
+            conexao.execute('''CREATE TABLE IF NOT EXISTS amostras_gestos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                gesto_id INTEGER NOT NULL REFERENCES gestos(id) ON DELETE CASCADE,
+                caracteristicas TEXT NOT NULL)''')
             conexao.execute('''CREATE TABLE IF NOT EXISTS erros_captura (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 gesto_id INTEGER UNIQUE REFERENCES gestos(id), tipo TEXT NOT NULL)''')

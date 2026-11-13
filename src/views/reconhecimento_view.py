@@ -98,6 +98,7 @@ class ReconhecimentoView:
 
         try:
             self.mensagens = listar_mensagens(self.cuidador_id)
+            self.controller.carregar_gestos_cadastrados(self.cuidador_id)
             self.controller.iniciar_reconhecimento()
         except Exception as erro:
             messagebox.showerror(
@@ -159,8 +160,6 @@ class ReconhecimentoView:
             self.label_mensagem.config(
                 text=self.mensagens.get(
                     gesto,
-                    "Mensagem não configurada" if gesto in
-                    ('Mao aberta', 'Punho fechado', 'Tres dedos') else
                     "Aguardando reconhecimento..."
                 )
             )

@@ -1,6 +1,9 @@
+from src.views.acessibilidade import painel, TITULO
+
+from src.views.previa_camera import layout_camera, ajustar_imagem
 
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 
 import cv2
 from PIL import Image, ImageTk
@@ -13,9 +16,8 @@ from src.controllers.cadastro_gesto_controller import cadastrar_gesto
 class CadastroMovimentoView:
     TOTAL_AMOSTRAS = 10
 
-    def __init__(self, root, cuidador_id):
+    def __init__(self, root, cuidador_id, *, corpo=None):
         self.root = root
-        self.root.captura_view = self
         self.cuidador_id = cuidador_id
         self.reconhecimento = Gesto()
 
@@ -24,88 +26,77 @@ class CadastroMovimentoView:
         self.imagem_camera = None
         self.amostras = []
 
-        self.root.title("Cadastrar movimento")
-        self.root.geometry("750x780")
-        self.root.minsize(700, 700)
+        integrado = corpo is not None
+        if corpo is None:
+            root.title("Cadastrar movimento")
+            corpo = painel(root, expandir=True)
+        self.corpo = corpo
 
         tk.Label(
-            self.root,
-            text="Cadastrar movimento",
-            font=("Arial", 20)
-        ).pack(pady=15)
+            self.corpo,
+            text="Gestos e frases" if integrado else "Cadastrar movimento",
+            font=TITULO
+        ).pack(pady=8)
 
-        tk.Label(self.root, text="Nome do movimento").pack()
+        self.area_camera, controles = layout_camera(self.corpo, largura_lateral=420 if integrado else 680)
+        self.controles = controles
+        tk.Label(controles, text="Nome do movimento").pack(anchor="w")
+        self.nome = tk.Entry(controles, width=20)
+        self.nome.pack(fill="x", pady=(0, 8))
+        tk.Label(controles, text="Frase falada").pack(anchor="w")
+        self.mensagem = tk.Entry(controles, width=20)
+        self.mensagem.pack(fill="x", pady=(0, 8))
 
-        self.nome = tk.Entry(self.root, width=45)
-        self.nome.pack(pady=5)
-
-        tk.Label(self.root, text="Mensagem do movimento").pack()
-
-        self.mensagem = tk.Entry(self.root, width=45)
-        self.mensagem.pack(pady=5)
-
-        self.area_camera = tk.Label(
-            self.root,
-            text="Câmera desligada",
-            width=70,
-            height=20,
-            relief="solid",
-            borderwidth=1
-        )
-        self.area_camera.pack(pady=15)
+        self.botao_salvar = ttk.Button(controles, style="Principal.TButton", text="Salvar",
+                                       command=self.salvar_movimento)
+        self.botao_salvar.pack(fill="x", pady=4)
 
         self.label_amostras = tk.Label(
-            self.root,
+            controles,
             text=f"Amostras capturadas: 0/{self.TOTAL_AMOSTRAS}"
         )
         self.label_amostras.pack(pady=5)
-        self.label_estado = tk.Label(root, text='Câmera desligada')
+        self.label_estado = tk.Label(controles, text='Câmera desligada', wraplength=212)
         self.label_estado.pack()
 
-        botoes_camera = tk.Frame(self.root)
-        botoes_camera.pack(pady=10)
+        pai_botoes = self.area_camera.master.master if integrado else controles
+        botoes_camera = self.botoes_camera = tk.Frame(pai_botoes)
+        botoes_camera.pack(side="bottom", fill="x", pady=4)
 
-        self.botao_iniciar = tk.Button(
+        self.botao_iniciar = ttk.Button(
             botoes_camera,
             text="Iniciar câmera",
             command=self.iniciar_camera
         )
-        self.botao_iniciar.pack(side="left", padx=5)
+        self.botao_iniciar.pack(fill="x", pady=2)
 
-        self.botao_capturar = tk.Button(
+        self.botao_capturar = ttk.Button(
             botoes_camera,
             text="Capturar amostra",
             command=self.capturar_amostra,
             state="disabled"
         )
-        self.botao_capturar.pack(side="left", padx=5)
+        self.botao_capturar.pack(fill="x", pady=2)
 
-        self.botao_parar = tk.Button(
+        self.botao_parar = ttk.Button(
             botoes_camera,
             text="Parar câmera",
             command=self.parar_camera,
             state="disabled"
         )
-        self.botao_parar.pack(side="left", padx=5)
+        self.botao_parar.pack(fill="x", pady=2)
 
-        tk.Button(
-            self.root,
-            text="Salvar movimento",
-            command=self.salvar_movimento
-        ).pack(pady=15)
-
-        self.root.protocol(
-            "WM_DELETE_WINDOW",
-            self.fechar_janela
-        )
 
     def iniciar_camera(self):
         if self.camera_ativa:
             return
 
+        self.label_estado.config(text="Iniciando câmera…")
+        self.root.update_idletasks()
         try:
             self.reconhecimento.iniciar_captura()
         except Exception as erro:
+            self.label_estado.config(text="Falha ao iniciar a câmera")
             messagebox.showerror(
                 "Câmera",
                 str(erro),
@@ -143,15 +134,14 @@ class CadastroMovimentoView:
             )
 
             imagem = Image.fromarray(imagem_rgb)
-            imagem.thumbnail((630, 330))
+            imagem = ajustar_imagem(imagem, self.area_camera.winfo_width(),
+                                    self.area_camera.winfo_height())
 
             self.imagem_camera = ImageTk.PhotoImage(imagem)
 
             self.area_camera.config(
                 image=self.imagem_camera,
-                text="",
-                width=630,
-                height=330
+                text=""
             )
 
         except Exception as erro:
@@ -253,15 +243,12 @@ class CadastroMovimentoView:
         self.imagem_camera = None
         self.area_camera.config(
             image="",
-            text="Câmera desligada",
-            width=70,
-            height=20
+            text="Câmera desligada"
         )
 
         self.botao_iniciar.config(state="normal")
         self.botao_capturar.config(state="disabled")
         self.botao_parar.config(state="disabled")
 
-    def fechar_janela(self):
+    def ao_deixar(self):
         self.parar_camera()
-        self.root.destroy()

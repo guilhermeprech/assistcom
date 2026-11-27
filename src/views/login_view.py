@@ -1,5 +1,6 @@
+from src.views.acessibilidade import painel, titulo, campo
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 import sqlite3
 
 from src.controllers.usuario_controller import autenticar_usuario
@@ -8,67 +9,34 @@ from src.controllers.usuario_controller import autenticar_usuario
 class LoginView:
     def __init__(self, root, ao_autenticar):
         self.root = root
-        self.root.protocol('WM_DELETE_WINDOW', self.root.destroy)
         self.ao_autenticar = ao_autenticar
 
         self.root.title("Sistema de Comunicação por Gestos")
-        self.root.geometry("450x420")
-
-        titulo = tk.Label(
-            self.root,
-            text="Login do cuidador",
-            font=("Arial", 20)
-        )
-        titulo.pack(pady=20)
-
-        label_usuario = tk.Label(
-            self.root,
-            text="Usuário"
-        )
-        label_usuario.pack()
-
-        self.entry_usuario = tk.Entry(
-            self.root,
-            width=30
-        )
-        self.entry_usuario.pack(pady=5)
-
-        label_senha = tk.Label(
-            self.root,
-            text="Senha"
-        )
-        label_senha.pack()
-
-        self.entry_senha = tk.Entry(
-            self.root,
-            width=30,
-            show="*"
-        )
-        self.entry_senha.pack(pady=5)
-
-        botao_entrar = tk.Button(
-            self.root,
-            text="Entrar",
-            command=self.entrar
-        )
-        botao_entrar.pack(pady=20)
-        tk.Button(root, text='Criar conta de cuidador', command=self.cadastrar).pack()
+        corpo = painel(root, destacar_marca=True)
+        titulo(corpo, "Login do cuidador")
+        self.entry_usuario = campo(corpo, "Usuário")
+        self.entry_senha = campo(corpo, "Senha", show="*")
+        self.aviso = tk.Label(corpo, fg="#982E35", anchor="w", wraplength=240)
+        self.aviso.pack(fill="x")
+        ttk.Button(corpo, text="Entrar", style="Menu.Principal.TButton",
+                   command=self.entrar).pack(fill="x", pady=8)
+        ttk.Button(corpo, text="Criar conta de cuidador", style="Menu.TButton",
+                   command=self.cadastrar).pack(fill="x")
         self.entry_usuario.focus_set()
-        self.root.bind("<Return>", lambda evento: self.entrar())
+        for entrada in (self.entry_usuario, self.entry_senha):
+            entrada.bind("<Return>", lambda evento: self.entrar())
 
     def cadastrar(self):
         from src.views.cuidador_view import CuidadorView
-        CuidadorView(tk.Toplevel(self.root))
+        self.root.abrir_tela(CuidadorView)
 
     def entrar(self):
         usuario = self.entry_usuario.get().strip()
         senha = self.entry_senha.get()
 
         if not usuario or not senha:
-            messagebox.showwarning(
-                "Atenção",
-                "Preencha usuário e senha."
-            )
+            self.aviso.config(text="Preencha usuário e senha.")
+            (self.entry_usuario if not usuario else self.entry_senha).focus_set()
             return
 
         try:
@@ -78,7 +46,7 @@ class LoginView:
             return
         self.entry_senha.delete(0, tk.END)
         if sessao is None:
-            messagebox.showwarning("Login", "Usuário ou senha inválidos.")
+            self.aviso.config(text="Usuário ou senha inválidos.")
             self.entry_senha.focus_set()
             return
         self.root.unbind("<Return>")

@@ -26,6 +26,9 @@ class TelaReconhecimento:
                          'label_mensagem', 'botao_iniciar', 'botao_parar'):
             setattr(self.view, atributo, Mock())
 
+        self.view.area_camera.winfo_width.return_value = 640
+        self.view.area_camera.winfo_height.return_value = 360
+
     def texto(self, atributo):
         return getattr(self.view, atributo).config.call_args.kwargs['text']
 
@@ -67,29 +70,22 @@ def test_falha_durante_captura_para_recursos(ambiente, audio_simulado, monkeypat
     tela.view.controller.parar_reconhecimento.assert_called_once()
 
 
-def test_sair_fecha_captura_de_cadastro_em_janela_descendente(monkeypatch):
-    class Janela:
-        def __init__(self, filhos=()):
-            self.filhos = filhos
-            self.reconhecimento_view = None
-            self.captura_view = None
-            self.destroy = Mock()
-        def winfo_children(self):
-            return self.filhos
-        def winfo_exists(self):
-            return True
-
-    cadastro = Janela()
-    cadastro.captura_view = Mock()
-    gerenciador = Janela([cadastro])
-    menu = PrincipalView.__new__(PrincipalView)
-    menu.root = Janela([gerenciador])
-    menu.ao_sair = Mock()
-    monkeypatch.setattr('src.views.principal_view.tk.Toplevel', Janela)
-    menu.sair()
-    cadastro.captura_view.fechar_janela.assert_called_once()
-    gerenciador.destroy.assert_called_once()
-    menu.ao_sair.assert_called_once()
+def test_voltar_libera_recursos_e_reabre_menu_na_mesma_janela():
+    from main import Aplicacao
+    root = Mock()
+    root.winfo_children.return_value = []
+    menu, captura = Mock(), Mock()
+    app = Aplicacao.__new__(Aplicacao)
+    app.root = root
+    app.ao_deixar = None
+    app.historico = []
+    app.abrir(menu)
+    app.abrir(captura, 1)
+    app.voltar()
+    captura.return_value.ao_deixar.assert_called_once()
+    assert menu.call_count == 2
+    menu.assert_called_with(root)
+    root.destroy.assert_not_called()
 
 
 def test_menu_exige_paciente(ambiente, monkeypatch):
@@ -120,22 +116,19 @@ def test_cadastro_movimento_fecha_camera_e_agendamento():
     view.reconhecimento = Mock()
     for atributo in ('label_estado', 'area_camera', 'botao_iniciar', 'botao_capturar', 'botao_parar'):
         setattr(view, atributo, Mock())
-    view.fechar_janela()
+    view.ao_deixar()
     view.reconhecimento.parar_captura.assert_called_once()
     view.root.after_cancel.assert_called_once_with('callback')
-    view.root.destroy.assert_called_once()
+    view.root.destroy.assert_not_called()
 
 
-def test_fechar_gerenciador_libera_captura_filha():
+def test_gerenciador_abre_cadastro_na_mesma_janela():
     from src.views.gerenciar_gestos_view import GerenciarGestosView
     view = GerenciarGestosView.__new__(GerenciarGestosView)
-    captura = Mock()
-    janela = SimpleNamespace(captura_view=captura)
     view.root = Mock()
-    view.root.winfo_children.return_value = [janela]
-    view.fechar()
-    captura.fechar_janela.assert_called_once()
-    view.root.destroy.assert_called_once()
+    view.cuidador_id = 1
+    view.adicionar()
+    view.root.abrir_tela.assert_called_once_with(CadastroMovimentoView, 1)
 
 
 def test_politica_de_fonte_e_contraste(monkeypatch):

@@ -1,3 +1,4 @@
+from src.views.acessibilidade import painel, TITULO, campo, titulo
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -10,27 +11,28 @@ from src.views.cadastro_movimento_view import CadastroMovimentoView
 
 
 class GerenciarGestosView:
-    def __init__(self, root, cuidador_id):
+    def __init__(self, root, cuidador_id, *, corpo=None, gravar=None):
         self.root = root
         self.cuidador_id = cuidador_id
-        self.root.protocol('WM_DELETE_WINDOW', self.fechar)
 
-        self.root.title("Gerenciar gestos")
-        self.root.geometry("760x500")
-        self.root.minsize(650, 420)
-
-        tk.Label(
-            self.root,
-            text="Gerenciar gestos",
-            font=("Arial", 20)
-        ).pack(pady=20)
+        self.integrado = corpo is not None
+        if corpo is None:
+            root.title("Movimentos personalizados")
+            corpo = painel(root)
+        self.corpo = corpo
 
         tk.Label(
-            self.root,
+            self.corpo,
+            text="Movimentos personalizados",
+            font=TITULO
+        ).pack(pady=8)
+
+        tk.Label(
+            self.corpo,
             text="Movimentos cadastrados para o paciente"
         ).pack(pady=(0, 10))
 
-        frame_lista = tk.Frame(self.root)
+        frame_lista = tk.Frame(self.corpo)
         frame_lista.pack(
             fill="both",
             expand=True,
@@ -73,29 +75,29 @@ class GerenciarGestosView:
 
         barra.pack(side="right", fill="y")
 
-        botoes = tk.Frame(self.root)
-        botoes.pack(pady=20)
+        botoes = tk.Frame(self.corpo)
+        botoes.pack(pady=8)
 
-        tk.Button(
+        ttk.Button(
             botoes,
-            text="Adicionar",
-            width=15,
-            command=self.adicionar
-        ).pack(side="left", padx=5)
+            style="Principal.TButton", text="Gravar movimento",
+            width=0,
+            command=gravar or self.adicionar
+        ).pack(side="left", padx=4)
 
-        tk.Button(
+        ttk.Button(
             botoes,
             text="Editar",
-            width=15,
+            width=0,
             command=self.editar
-        ).pack(side="left", padx=5)
+        ).pack(side="left", padx=4)
 
-        tk.Button(
+        ttk.Button(
             botoes,
             text="Excluir",
-            width=15,
+            width=0,
             command=self.excluir
-        ).pack(side="left", padx=5)
+        ).pack(side="left", padx=4)
 
         self.atualizar_lista()
 
@@ -121,13 +123,6 @@ class GerenciarGestosView:
                 parent=self.root
             )
 
-    def fechar(self):
-        for janela in self.root.winfo_children():
-            captura = getattr(janela, 'captura_view', None)
-            if captura:
-                captura.fechar_janela()
-        self.root.destroy()
-
     def gesto_selecionado(self):
         selecionados = self.tabela.selection()
 
@@ -142,18 +137,7 @@ class GerenciarGestosView:
         return int(selecionados[0])
 
     def adicionar(self):
-        janela = tk.Toplevel(self.root)
-
-        CadastroMovimentoView(
-            janela,
-            self.cuidador_id
-        )
-
-        def atualizar_ao_fechar(evento):
-            if evento.widget is janela:
-                self.atualizar_lista()
-
-        janela.bind("<Destroy>", atualizar_ao_fechar)
+        self.root.abrir_tela(CadastroMovimentoView, self.cuidador_id)
 
     def editar(self):
         gesto_id = self.gesto_selecionado()
@@ -165,34 +149,28 @@ class GerenciarGestosView:
         nome_atual = dados[0]
         mensagem_atual = dados[1]
 
-        janela = tk.Toplevel(self.root)
-        janela.title("Editar gesto")
-        janela.geometry("420x260")
-        janela.resizable(False, False)
+        if self.integrado:
+            self.formulario_edicao(self.root, gesto_id, nome_atual, mensagem_atual, pai=self.corpo)
+        else:
+            self.root.abrir_tela(self.formulario_edicao, gesto_id, nome_atual, mensagem_atual)
 
-        tk.Label(
-            janela,
-            text="Editar gesto",
-            font=("Arial", 18)
-        ).pack(pady=15)
-
-        tk.Label(
-            janela,
-            text="Nome do gesto"
-        ).pack()
-
-        campo_nome = tk.Entry(janela, width=40)
+    def formulario_edicao(self, janela, gesto_id, nome_atual, mensagem_atual, *, pai=None):
+        if pai is None:
+            janela.title("Editar gesto")
+            corpo = painel(janela)
+            fechar = janela.voltar
+        else:
+            if getattr(self, 'editor', None) is not None and self.editor.winfo_exists():
+                self.editor.destroy()
+            corpo = self.editor = tk.Frame(pai)
+            corpo.pack(fill='x', before=self.tabela.master)
+            fechar = corpo.destroy
+            ttk.Button(corpo, text="Cancelar", command=fechar).pack(anchor='e')
+        titulo(corpo, "Editar gesto")
+        campo_nome = campo(corpo, "Nome do gesto")
         campo_nome.insert(0, nome_atual)
-        campo_nome.pack(pady=5)
-
-        tk.Label(
-            janela,
-            text="Mensagem"
-        ).pack()
-
-        campo_mensagem = tk.Entry(janela, width=40)
+        campo_mensagem = campo(corpo, "Mensagem")
         campo_mensagem.insert(0, mensagem_atual)
-        campo_mensagem.pack(pady=5)
 
         def salvar():
             try:
@@ -203,8 +181,9 @@ class GerenciarGestosView:
                     campo_mensagem.get()
                 )
 
-                self.atualizar_lista()
-                janela.destroy()
+                fechar()
+                if pai is not None:
+                    self.atualizar_lista()
 
             except Exception as erro:
                 messagebox.showerror(
@@ -213,12 +192,12 @@ class GerenciarGestosView:
                     parent=janela
                 )
 
-        tk.Button(
-            janela,
+        ttk.Button(
+            corpo, style="Principal.TButton",
             text="Salvar alterações",
             width=20,
             command=salvar
-        ).pack(pady=20)
+        ).pack(pady=8)
 
         campo_nome.focus_set()
 

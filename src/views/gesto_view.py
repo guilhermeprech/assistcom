@@ -1,61 +1,67 @@
-﻿import sqlite3
+import sqlite3
 import tkinter as tk
 from tkinter import messagebox, ttk
 from src.controllers.mensagem_controller import (
-    GESTOS, listar_mensagens, cadastrar_mensagem, listar_catalogo, associar_mensagem,
+    GESTOS, listar_mensagens, listar_catalogo, salvar_mensagem,
 )
 
 
 class GestoView:
-    def __init__(self, root, cuidador_id):
+    def __init__(self, root, cuidador_id, corpo):
         self.root = root
         self.cuidador_id = cuidador_id
-        root.title('Mensagens do paciente')
-        root.geometry('680x530')
-        tk.Label(root, text='Configurar mensagens', font=('Arial', 20)).pack(pady=20)
-        tk.Label(root, text='Nova mensagem personalizada').pack()
-        self.nova = tk.Entry(root, width=45)
-        self.nova.pack(pady=5)
-        tk.Button(root, text='Cadastrar mensagem', command=self.cadastrar).pack(pady=5)
-        tk.Label(root, text='Gesto reconhecido pela câmera').pack()
-        nomes = tuple(dict.fromkeys((*GESTOS, *listar_mensagens(cuidador_id))))
-        self.gesto = ttk.Combobox(root, values=nomes, state='readonly', width=35)
-        self.gesto.pack(pady=5)
+        self.corpo = corpo
+        tk.Label(corpo, text='Escolha o gesto que a câmera deve reconhecer.').pack(anchor='w')
+        self.gesto = ttk.Combobox(corpo, state='readonly', width=35)
+        self.gesto.pack(fill='x', pady=(0, 8))
         self.gesto.bind('<<ComboboxSelected>>', self.carregar)
-        tk.Label(root, text='Mensagem que o paciente deseja comunicar').pack()
-        self.mensagem = ttk.Combobox(root, state='readonly', width=45)
-        self.mensagem.pack(pady=10)
-        tk.Button(root, text='Salvar associação', command=self.salvar).pack(pady=15)
-        tk.Button(root, text='Cancelar alteração', command=self.carregar).pack()
-        tk.Label(root, text='Exemplo: mão aberta → Preciso de água.').pack()
-        self.gesto.current(0)
+        tk.Label(self.corpo, text='Frase que o AssistCom vai falar').pack()
+        self.mensagem = ttk.Combobox(self.corpo, width=45)
+        self.mensagem.pack(fill='x', pady=(0, 8))
+        tk.Label(self.corpo, text='Digite uma frase ou escolha uma já salva na lista.').pack(anchor='w')
+        ttk.Button(self.corpo, style='Principal.TButton', text='Salvar frase',
+                   command=self.salvar).pack(fill='x', pady=8)
+        self.feedback = tk.Label(self.corpo, fg="#075E58")
+        self.feedback.pack(fill="x", pady=8)
         self.carregar()
 
     def carregar(self, evento=None):
         try:
             mensagens = listar_mensagens(self.cuidador_id)
-            self.catalogo = listar_catalogo(self.cuidador_id)
-            self.mensagem.configure(values=[texto for _, texto in self.catalogo])
+            catalogo = listar_catalogo(self.cuidador_id)
+            nomes = tuple(dict.fromkeys((*GESTOS, *mensagens)))
+            self.gesto.configure(values=nomes)
+            if self.gesto.get() not in nomes:
+                self.gesto.current(0)
+            self.mensagem.configure(values=[texto for _, texto in catalogo])
         except (sqlite3.Error, ValueError) as erro:
             messagebox.showerror('Mensagens', str(erro), parent=self.root)
             return
         self.mensagem.set(mensagens.get(self.gesto.get(), ''))
 
-    def cadastrar(self):
-        try:
-            cadastrar_mensagem(self.cuidador_id, self.nova.get())
-            self.nova.delete(0, tk.END)
-            self.carregar()
-        except (sqlite3.Error, ValueError) as erro:
-            messagebox.showerror('Mensagens', str(erro), parent=self.root)
-
     def salvar(self):
+        gesto = self.gesto.get()
         try:
-            indice = self.mensagem.current()
-            if indice < 0:
-                raise ValueError('Selecione uma mensagem cadastrada.')
-            associar_mensagem(self.cuidador_id, self.gesto.get(), self.catalogo[indice][0])
+            salvar_mensagem(self.cuidador_id, gesto, self.mensagem.get())
         except (sqlite3.Error, ValueError) as erro:
-            messagebox.showerror('Mensagens', str(erro), parent=self.root)
+            messagebox.showerror('Frase do gesto', str(erro), parent=self.root)
             return
-        messagebox.showinfo('Mensagens', 'Associação salva.', parent=self.root)
+        self.carregar()
+        self.confirmar(f'Frase salva para {gesto}.')
+
+    def confirmar(self, mensagem):
+        self.feedback.config(text=mensagem, background='#CDE8E1')
+        if getattr(self, 'animacao', None):
+            self.feedback.after_cancel(self.animacao)
+
+        def suavizar(passo=0):
+            cor = tuple(inicio + (255 - inicio) * passo // 8 for inicio in (205, 232, 225))
+            self.feedback.config(background='#%02x%02x%02x' % cor)
+            self.animacao = self.feedback.after(40, suavizar, passo + 1) if passo < 8 else None
+
+        self.animacao = self.feedback.after(800, suavizar)
+
+
+    def ao_deixar(self):
+        if getattr(self, 'animacao', None):
+            self.feedback.after_cancel(self.animacao)

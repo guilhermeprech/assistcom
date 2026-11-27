@@ -1,3 +1,4 @@
+from src.views.acessibilidade import painel, TITULO, campo
 import sqlite3
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -12,43 +13,30 @@ class DoenteView:
         self.usuario_id = usuario_id
 
         self.root.title("Cadastro do Paciente")
-        self.root.geometry("500x850")
+        self.corpo = painel(root)
 
-        titulo = tk.Label(self.root, text="Dados do Paciente", font=("Arial", 20))
-        titulo.pack(pady=20)
+        titulo = tk.Label(self.corpo, text="Dados do Paciente", font=TITULO)
+        titulo.pack(pady=8)
 
-        tk.Label(self.root, text="Nome").pack()
-        self.entry_nome = tk.Entry(self.root, width=40)
-        self.entry_nome.pack(pady=5)
+        grade = tk.Frame(self.corpo)
+        grade.pack(fill="x")
+        grade.columnconfigure((0, 1), weight=1, uniform="campos")
+        campos = (("nome", "Nome"), ("idade", "Idade"), ("diagnostico", "Diagnóstico"),
+                  ("necessidades", "Necessidades"), ("alergias", "Alergias"),
+                  ("medicacoes", "Medicações"))
+        for indice, (chave, rotulo) in enumerate(campos):
+            celula = tk.Frame(grade)
+            celula.grid(row=indice // 2, column=indice % 2, sticky="ew", padx=4)
+            setattr(self, f"entry_{chave}", campo(celula, rotulo, width=1))
 
-        tk.Label(self.root, text="Idade").pack()
-        self.entry_idade = tk.Entry(self.root, width=40)
-        self.entry_idade.pack(pady=5)
+        tk.Label(self.corpo, text="Observações").pack(anchor='w')
+        self.text_observacoes = tk.Text(self.corpo, width=40, height=4)
+        self.text_observacoes.pack(fill='x', pady=(0, 8))
 
-        tk.Label(self.root, text="Diagnóstico").pack()
-        self.entry_diagnostico = tk.Entry(self.root, width=40)
-        self.entry_diagnostico.pack(pady=5)
-
-        tk.Label(self.root, text="Necessidades").pack()
-        self.entry_necessidades = tk.Entry(self.root, width=40)
-        self.entry_necessidades.pack(pady=5)
-
-        tk.Label(self.root, text="Alergias").pack()
-        self.entry_alergias = tk.Entry(self.root, width=40)
-        self.entry_alergias.pack(pady=5)
-
-        tk.Label(self.root, text="Medicações").pack()
-        self.entry_medicacoes = tk.Entry(self.root, width=40)
-        self.entry_medicacoes.pack(pady=5)
-
-        tk.Label(self.root, text="Observações").pack()
-        self.text_observacoes = tk.Text(self.root, width=40, height=4)
-        self.text_observacoes.pack(pady=5)
-
-        botao_salvar = tk.Button(
-            self.root, text="Salvar", width=20, command=self.salvar
+        botao_salvar = ttk.Button(
+            self.corpo, style="Principal.TButton", text="Salvar", width=20, command=self.salvar
         )
-        botao_salvar.pack(pady=20)
+        botao_salvar.pack(pady=8)
         self.carregar()
 
     def carregar(self):
@@ -56,17 +44,17 @@ class DoenteView:
             dados = buscar_dados_doente(self.usuario_id)
         except (sqlite3.Error, ValueError):
             messagebox.showerror("Erro", "Não foi possível carregar os dados.")
-            self.root.destroy()
+            self.root.voltar()
             return
 
         if dados is None:
             self.pacientes_legados = listar_pacientes_sem_cuidador()
             if self.pacientes_legados and not hasattr(self, 'seletor_paciente'):
-                tk.Label(self.root, text='Ou vincule um cadastro existente sem cuidador:').pack()
-                self.seletor_paciente = ttk.Combobox(self.root, state='readonly', width=40,
+                tk.Label(self.corpo, text='Ou vincule um cadastro existente sem cuidador:').pack()
+                self.seletor_paciente = ttk.Combobox(self.corpo, state='readonly', width=40,
                     values=[f'{p[0]} — {p[1]}' for p in self.pacientes_legados])
-                self.seletor_paciente.pack()
-                self.botao_vincular = tk.Button(self.root, text='Vincular paciente existente', command=self.vincular)
+                self.seletor_paciente.pack(fill='x', pady=(0, 8))
+                self.botao_vincular = ttk.Button(self.corpo, text='Vincular paciente existente', command=self.vincular)
                 self.botao_vincular.pack(pady=5)
             return
 

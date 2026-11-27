@@ -1,7 +1,10 @@
+from src.views.acessibilidade import arredondar_botoes, marca, TITULO
+
+from src.views.previa_camera import layout_camera, ajustar_imagem
 
 import tkinter as tk
 import time
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 
 import cv2
 from PIL import Image, ImageTk
@@ -14,7 +17,6 @@ from src.audio import ReprodutorAudio
 class ReconhecimentoView:
     def __init__(self, root, cuidador_id):
         self.root = root
-        self.root.reconhecimento_view = self
         self.cuidador_id = cuidador_id
         self.controller = GestoController()
         self.comunicacao = SessaoComunicacao(cuidador_id, ReprodutorAudio())
@@ -25,88 +27,80 @@ class ReconhecimentoView:
         self.imagem_camera = None
 
         self.root.title("Reconhecimento de Gestos")
-        self.root.geometry("750x800")
-        self.root.minsize(700, 750)
+        self.corpo = tk.Frame(root, padx=16, pady=8)
+        self.corpo.pack(fill="both", expand=True)
+        arredondar_botoes(root)
+        marca(self.corpo, False)
 
         titulo = tk.Label(
-            self.root,
+            self.corpo,
             text="Reconhecimento de Gestos",
-            font=("Arial", 20)
+            font=TITULO
         )
-        titulo.pack(pady=20)
-        self.label_estado = tk.Label(self.root, text='Câmera desligada')
+        titulo.pack(pady=8)
+        self.area_camera, controles = layout_camera(self.corpo, largura_lateral=540)
+        frame_botoes = tk.Frame(controles)
+        frame_botoes.pack(pady=8)
+
+        self.botao_iniciar = ttk.Button(
+            frame_botoes,
+            style="Principal.TButton", text="Iniciar Câmera",
+            width=0,
+            command=self.iniciar_camera
+        )
+        self.botao_iniciar.pack(fill="x", pady=2)
+
+        self.botao_parar = ttk.Button(
+            frame_botoes,
+            text="Parar Câmera",
+            width=0,
+            command=self.parar_camera,
+            state="disabled"
+        )
+        self.botao_parar.pack(fill="x", pady=2)
+
+        self.label_estado = tk.Label(controles, text='Câmera desligada', wraplength=212)
         self.label_estado.pack()
-        self.label_audio = tk.Label(self.root, text='', wraplength=630)
+        self.label_audio = tk.Label(controles, text='', wraplength=212)
         self.label_audio.pack()
 
-        self.area_camera = tk.Label(
-            self.root,
-            text="Área da câmera",
-            width=70,
-            height=20,
-            relief="solid",
-            borderwidth=1
-        )
-        self.area_camera.pack(pady=10)
 
         tk.Label(
-            self.root,
+            controles,
             text="Gesto reconhecido:",
             font=("Arial", 12, "bold")
-        ).pack(pady=(15, 5))
+        ).pack(pady=(8, 0))
 
         self.label_gesto = tk.Label(
-            self.root,
-            text="Nenhum gesto reconhecido"
+            controles,
+            text="Nenhum gesto reconhecido", wraplength=212
         )
         self.label_gesto.pack()
 
         tk.Label(
-            self.root,
+            controles,
             text="Mensagem:",
             font=("Arial", 12, "bold")
-        ).pack(pady=(15, 5))
+        ).pack(pady=(8, 0))
 
         self.label_mensagem = tk.Label(
-            self.root,
+            controles,
             text="Aguardando reconhecimento...",
-            font=("Arial", -22), wraplength=630
+            font=("Arial", -22), wraplength=212
         )
         self.label_mensagem.pack()
-
-        frame_botoes = tk.Frame(self.root)
-        frame_botoes.pack(pady=25)
-
-        self.botao_iniciar = tk.Button(
-            frame_botoes,
-            text="Iniciar Câmera",
-            width=15,
-            command=self.iniciar_camera
-        )
-        self.botao_iniciar.pack(side="left", padx=10)
-
-        self.botao_parar = tk.Button(
-            frame_botoes,
-            text="Parar Câmera",
-            width=15,
-            command=self.parar_camera,
-            state="disabled"
-        )
-        self.botao_parar.pack(side="left", padx=10)
-
-        self.root.protocol(
-            "WM_DELETE_WINDOW",
-            self.fechar_janela
-        )
 
     def iniciar_camera(self):
         if self.camera_ativa:
             return
 
+        self.label_estado.config(text="Iniciando câmera…")
+        self.root.update_idletasks()
         try:
             self.controller.carregar_gestos_cadastrados(self.cuidador_id)
             self.controller.iniciar_reconhecimento()
         except Exception as erro:
+            self.label_estado.config(text="Falha ao iniciar a câmera")
             messagebox.showerror(
                 "Erro na câmera",
                 str(erro),
@@ -153,15 +147,14 @@ class ReconhecimentoView:
             )
 
             imagem = Image.fromarray(frame_rgb)
-            imagem.thumbnail((630, 330))
+            imagem = ajustar_imagem(imagem, self.area_camera.winfo_width(),
+                                    self.area_camera.winfo_height())
 
             self.imagem_camera = ImageTk.PhotoImage(imagem)
 
             self.area_camera.config(
                 image=self.imagem_camera,
-                text="",
-                width=630,
-                height=330
+                text=""
             )
 
             self.label_gesto.config(
@@ -203,9 +196,7 @@ class ReconhecimentoView:
 
         self.area_camera.config(
             image="",
-            text="Câmera desligada",
-            width=70,
-            height=20
+            text="Câmera desligada"
         )
 
         self.botao_iniciar.config(state="normal")
@@ -219,6 +210,5 @@ class ReconhecimentoView:
             text="Câmera desligada"
         )
 
-    def fechar_janela(self):
+    def ao_deixar(self):
         self.parar_camera()
-        self.root.destroy()

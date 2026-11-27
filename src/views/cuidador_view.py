@@ -1,69 +1,33 @@
+import sqlite3
 import tkinter as tk
 from tkinter import messagebox
+from src.controllers.usuario_controller import cadastrar_cuidador
+from src.models.cuidador import Cuidador
 
 
 class CuidadorView:
     def __init__(self, root):
         self.root = root
-
-        self.root.title("Cadastro do Cuidador")
-        self.root.geometry("500x400")
-
-        titulo = tk.Label(
-            self.root,
-            text="Dados do Cuidador",
-            font=("Arial", 20)
-        )
-        titulo.pack(pady=20)
-
-        tk.Label(self.root, text="Nome").pack()
-        self.entry_nome = tk.Entry(
-            self.root,
-            width=40
-        )
-        self.entry_nome.pack(pady=5)
-
-        tk.Label(self.root, text="E-mail").pack()
-        self.entry_email = tk.Entry(
-            self.root,
-            width=40
-        )
-        self.entry_email.pack(pady=5)
-
-        tk.Label(self.root, text="Telefone").pack()
-        self.entry_telefone = tk.Entry(
-            self.root,
-            width=40
-        )
-        self.entry_telefone.pack(pady=5)
-
-        tk.Label(self.root, text="Usuário relacionado").pack()
-        self.entry_usuario = tk.Entry(
-            self.root,
-            width=40
-        )
-        self.entry_usuario.pack(pady=5)
-
-        botao_salvar = tk.Button(
-            self.root,
-            text="Salvar",
-            width=20,
-            command=self.salvar
-        )
-        botao_salvar.pack(pady=20)
+        root.title('Cadastro do cuidador')
+        root.geometry('500x580')
+        self.campos = {}
+        for chave, titulo in (('nome', 'Nome'), ('login', 'Usuário'), ('senha', 'Senha'),
+                              ('email', 'E-mail'), ('telefone', 'Telefone')):
+            tk.Label(root, text=titulo).pack(pady=(10, 0))
+            campo = tk.Entry(root, width=35, show='*' if chave == 'senha' else '')
+            campo.pack(pady=5)
+            self.campos[chave] = campo
+        tk.Button(root, text='Criar conta', command=self.salvar).pack(pady=20)
 
     def salvar(self):
-        nome = self.entry_nome.get()
-        email = self.entry_email.get()
-
-        if nome and email:
-            messagebox.showinfo(
-                "Cuidador",
-                "Dados do cuidador preenchidos."
-            )
-        else:
-            messagebox.showwarning(
-                "Atenção",
-                "Preencha nome e e-mail."
-            )
-
+        valores = {chave: campo.get() for chave, campo in self.campos.items()}
+        try:
+            cadastrar_cuidador(Cuidador(**valores))
+        except sqlite3.IntegrityError:
+            messagebox.showwarning('Cadastro', 'Usuário já cadastrado.', parent=self.root)
+            return
+        except (sqlite3.Error, ValueError) as erro:
+            messagebox.showerror('Cadastro', str(erro), parent=self.root)
+            return
+        messagebox.showinfo('Cadastro', 'Conta criada. Entre com suas credenciais.', parent=self.root)
+        self.root.destroy()

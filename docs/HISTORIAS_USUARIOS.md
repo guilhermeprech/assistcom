@@ -1,99 +1,76 @@
-﻿# Histórias de usuários
+﻿# Histórias de usuários e critérios de aceitação
 
-As histórias abaixo correspondem ao fluxo implementado. Os critérios descrevem
-resultados esperados, sem afirmar que todos já receberam teste de interface.
+Fontes: histórias existentes e `entrega 21-08.docx`. Os IDs HU são do repositório;
+os IDs RF abaixo são do Word. A matriz preserva o diagnóstico anterior às mudanças.
 
-## HU01 — Acessar como cuidador
+## HU01 Acessar como cuidador
 
-Como cuidador, quero entrar na minha conta para configurar a comunicação do paciente.
+Como cuidador, quero entrar na conta para configurar a comunicação.
+Credenciais válidas abrem o menu; vazias, inválidas e contas sem perfil não
+abrem sessão. A sessão contém somente ID, nome, login e perfil. O paciente não
+possui credenciais. O login também permite cadastrar nome, usuário e senha de uma
+nova conta; duplicatas e campos obrigatórios vazios são rejeitados.
 
-Critérios de aceitação:
+## HU02 Manter o paciente
 
-- Login e senha válidos de um cuidador abrem o menu com seu nome.
-- Campos vazios ou credenciais inválidas não abrem uma sessão.
-- Contas sem registro de cuidador não autenticam.
-- A sessão não contém senha nem hash.
+Como cuidador, quero cadastrar e atualizar os dados do paciente sem criar conta.
+Nome e idade inteira não negativa são obrigatórios. Nome, idade, diagnóstico,
+necessidades, alergias, medicações e observações persistem. O primeiro salvamento
+cria o vínculo; o seguinte atualiza o mesmo paciente. Contas consultam seu vínculo.
 
-## HU02 — Cadastrar e atualizar o paciente
+## HU03 Reaproveitar paciente antigo
 
-Como cuidador, quero manter os dados do paciente sem criar credenciais para ele.
+Como cuidador sem paciente, quero vincular um cadastro livre preservando seus dados.
+Pacientes sem cuidador aparecem na seleção. Vincular carrega seus dados e mantém
+mensagens. Paciente ocupado, inexistente e cuidador já vinculado são rejeitados.
+A autorização para assumir o cadastro é responsabilidade do operador local.
 
-Critérios de aceitação:
+## HU04 Definir mensagens dos gestos
 
-- A tela contém nome, idade, diagnóstico, necessidades, alergias, medicações e observações.
-- Nome vazio e idade negativa ou não inteira são rejeitados na tela.
-- O primeiro salvamento cria o paciente e o associa ao cuidador.
-- Reabrir a tela carrega os dados salvos; novo salvamento atualiza o mesmo cadastro.
-- Outro cuidador consulta os dados de seu próprio vínculo.
+Como cuidador, quero adaptar os significados dos gestos à rotina do paciente.
+É necessário paciente. A configuração oferece os cinco gestos básicos e os
+personalizados existentes. Mensagens vazias são rejeitadas. É possível cadastrar
+texto independentemente do gesto, consultar o catálogo e selecionar a mensagem.
+O salvamento mantém uma associação por par paciente/gesto. Cancelar recarrega a
+associação anterior. O catálogo é isolado por paciente.
 
-## HU03 — Reaproveitar um cadastro antigo
+## HU05 Comunicar uma necessidade
 
-Como cuidador sem paciente vinculado, quero associar um paciente existente sem
-cuidador para preservar seu cadastro e suas mensagens.
+Como paciente, quero realizar um gesto diante da câmera e comunicar minha mensagem.
+A câmera é iniciada por ação explícita. Vídeo, pontos da mão, gesto e mensagem
+aparecem. Gesto válido sem configuração gera aviso. Ausência de mão, iluminação
+inadequada e pose desconhecida geram orientação, sem mensagem de outro gesto.
+As cinco poses básicas e poses personalizadas são reconhecidas. Mudança de gesto
+ou associação atualiza texto e áudio sem reiniciar a câmera. Áudio não se repete
+em cada quadro; uma nova apresentação após ausência de gesto pode repeti-lo.
+Falha na síntese mantém o texto e informa o problema.
 
-Critérios de aceitação:
+## HU06 Parar e sair
 
-- Cadastros sem cuidador aparecem na seleção da tela de dados quando disponíveis.
-- Selecionar e vincular carrega os dados do paciente.
-- Um paciente já vinculado não pode ser associado a outro cuidador.
-- Uma conta que já tem paciente não pode vincular outro por essa operação.
+Como cuidador, quero encerrar captura e sessão. Parar ou fechar a janela libera
+câmera, detector, agendamento e áudio. É possível reiniciar. Sair fecha também
+janelas de captura abertas dentro do gerenciador e retorna ao login. Fechar o
+menu encerra o aplicativo. Dados salvos permanecem.
 
-A seleção pressupõe que o cuidador está autorizado a assumir o cadastro. Não há
-aprovação externa ou verificação documental de responsabilidade.
+## HU07 Atualizar sem perder cadastros
 
-## HU04 — Definir o significado dos gestos
+Como responsável pela instalação, quero migrar o banco antigo preservando dados.
+A migração cria backup, mantém IDs, informações e vínculos; remove credenciais
+exclusivas de pacientes. Inicialização repetida não duplica dados. O catálogo é
+preenchido com mensagens existentes sem apagar gestos ou amostras.
 
-Como cuidador, quero combinar mensagens com o paciente para os gestos disponíveis.
+## Histórias da entrega 21 08
 
-Critérios de aceitação:
+| ID | Como pessoa ou cuidador quero | Aceite resumido |
+|---|---|---|
+| RF01 | Capturar a mão com webcam | Início explícito, indicador ativo, quadros disponíveis e aviso de indisponibilidade |
+| RF02 | Reconhecer cinco gestos | Reconhecer cada pose, atualizar ao trocar e avisar pose desconhecida |
+| RF03 | Associar gesto a mensagem | Salvar seleção, consultar associação e rejeitar seleção incompleta |
+| RF04 | Ver a mensagem correspondente | Exibir, trocar corretamente e não mostrar mensagem errada sem gesto válido |
+| RF05 | Ouvir a mensagem | Falar texto correspondente, mudar áudio e manter texto em falha de áudio |
+| RF06 | Cadastrar mensagens | Salvar texto válido, listar para seleção e rejeitar vazio |
+| RF07 | Alterar associação | Substituir, reconhecer com novo texto e preservar associação ao cancelar |
+| RF08 | Entender falhas | Avisar desconhecido, orientar captura e recuperar após correção |
 
-- É necessário ter paciente antes de abrir a configuração pelo menu.
-- A seleção oferece `Mao aberta`, `Punho fechado` e `Tres dedos`.
-- Mensagem vazia é rejeitada.
-- Cada gesto carrega a mensagem salva para o paciente da conta.
-- Salvar novamente substitui o texto; não cria outro registro do mesmo par.
-
-## HU05 — Comunicar uma necessidade
-
-Como paciente, quero usar um gesto disponível diante da câmera preparada pelo
-cuidador para exibir minha mensagem sem digitar ou realizar login.
-
-Critérios de aceitação:
-
-- A câmera inicia por ação do cuidador na janela de reconhecimento.
-- A imagem, os pontos da mão e o gesto identificado são exibidos.
-- Um gesto válido mostra a mensagem carregada para aquele paciente.
-- Um gesto válido sem texto salvo mostra **Mensagem não configurada**.
-- Sem gesto válido, a interface informa a espera pelo reconhecimento.
-
-O resultado depende da capacidade de executar os gestos e da posição da mão.
-Não há áudio nem reconhecimento de movimentos personalizados nesta versão.
-
-## HU06 — Parar a captura e sair
-
-Como cuidador, quero encerrar a captura e a sessão após o uso.
-
-Critérios de aceitação:
-
-- **Parar Câmera** libera a câmera e o detector e permite nova inicialização.
-- Fechar a janela de reconhecimento encerra seus recursos.
-- **Sair** no menu fecha as janelas da sessão e retorna ao login.
-- Dados e mensagens já salvos permanecem no banco.
-
-## HU07 — Atualizar sem perder cadastros
-
-Como responsável pela instalação, quero migrar o banco antigo preservando as
-informações cadastradas, sem exigir conta do paciente.
-
-Critérios de aceitação:
-
-- A migração cria uma cópia do banco anterior.
-- Pacientes mantêm IDs, informações e referências de gestos.
-- Vínculos existentes com cuidadores são preservados.
-- Credenciais exclusivas de pacientes são removidas do banco ativo.
-- Repetir a inicialização não duplica a migração nem os dados de demonstração.
-
-## Necessidades ainda não atendidas
-
-Cadastro de cuidador pelo menu, áudio, novos gestos, troca de vínculo, vários
-pacientes e histórico são pendências descritas em [REQUISITOS.md](REQUISITOS.md).
+O Gherkin completo e executável está em `../tests/features/assistcom.feature`.
+Os critérios não funcionais mensuráveis e as avaliações pendentes estão em `TESTES.md`.

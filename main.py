@@ -3,6 +3,7 @@ from src.database import criar_tabelas
 from src.controllers.usuario_controller import setup_inicial, migrar_senhas_legadas
 from src.views.login_view import LoginView
 from src.views.principal_view import PrincipalView
+from src.views.acessibilidade import configurar
 
 
 class Aplicacao:
@@ -32,6 +33,7 @@ def main():
     migrar_senhas_legadas()
     setup_inicial()
     janela = tk.Tk()
+    configurar(janela)
     Aplicacao(janela)
     janela.mainloop()
 

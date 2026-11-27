@@ -1,5 +1,6 @@
 
 import json
+import math
 from contextlib import closing
 
 from src.database import conectar
@@ -17,7 +18,8 @@ def cadastrar_gesto(cuidador_id, nome, mensagem, amostras):
         raise ValueError("Capture pelo menos uma amostra do gesto.")
 
     for amostra in amostras:
-        if len(amostra) != 63:
+        if (len(amostra) != 63 or any(type(valor) not in (int, float) or
+                                     not math.isfinite(valor) for valor in amostra)):
             raise ValueError("A amostra deve conter 63 valores.")
 
     with closing(conectar()) as conexao:
@@ -43,6 +45,8 @@ def cadastrar_gesto(cuidador_id, nome, mensagem, amostras):
             )
 
             gesto_id = cursor.lastrowid
+            conexao.execute('INSERT OR IGNORE INTO mensagens(doente_id,texto) VALUES (?,?)',
+                            (doente_id, mensagem))
 
             for amostra in amostras:
                 conexao.execute(
@@ -140,6 +144,8 @@ def editar_gesto(cuidador_id, gesto_id, nome, mensagem):
                    WHERE id = ? AND doente_id = ?""",
                 (nome, mensagem, gesto_id, doente_id)
             )
+            conexao.execute('INSERT OR IGNORE INTO mensagens(doente_id,texto) VALUES (?,?)',
+                            (doente_id, mensagem))
 
 
 def excluir_gesto(cuidador_id, gesto_id):

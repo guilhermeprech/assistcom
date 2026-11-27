@@ -13,6 +13,7 @@ class GerenciarGestosView:
     def __init__(self, root, cuidador_id):
         self.root = root
         self.cuidador_id = cuidador_id
+        self.root.protocol('WM_DELETE_WINDOW', self.fechar)
 
         self.root.title("Gerenciar gestos")
         self.root.geometry("760x500")
@@ -119,6 +120,13 @@ class GerenciarGestosView:
                 str(erro),
                 parent=self.root
             )
+
+    def fechar(self):
+        for janela in self.root.winfo_children():
+            captura = getattr(janela, 'captura_view', None)
+            if captura:
+                captura.fechar_janela()
+        self.root.destroy()
 
     def gesto_selecionado(self):
         selecionados = self.tabela.selection()

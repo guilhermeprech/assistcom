@@ -1,3 +1,6 @@
-pytest
-mediapipe==0.10.21
+pytest==9.1.1
+pytest-bdd==9.0.1
+mediapipe==1.1.1
 opencv-contrib-python==4.11.0.86
+Pillow==13.0.0
+pyttsx3==2.99

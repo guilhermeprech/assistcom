@@ -6,6 +6,7 @@ import cv2
 import mediapipe as mp
 
 from src.models.erro_captura import ErroCaptura
+from src.models.gestos_basicos import classificar_pose
 from src.models.caracteristicas_gesto import (
     normalizar_landmarks,
     distancia_gestos,
@@ -30,7 +31,7 @@ class Gesto:
         (13, 14),
         (14, 15),
         (15, 16),
-        (16, 17),
+        (13, 17),
         (17, 18),
         (18, 19),
         (19, 20),
@@ -75,9 +76,8 @@ class Gesto:
         return self.mensagem
 
     def reproduzir_audio(self):
-        raise NotImplementedError(
-            "Reproducao de audio ainda nao implementada."
-        )
+        from src.audio import falar
+        falar(self.mensagem)
 
     # webcam
 
@@ -217,6 +217,12 @@ class Gesto:
             cv2.COLOR_BGR2RGB
         )
 
+        # Limiares heurísticos; não equivalem à avaliação clínica da captura.
+        luminosidade = float(frame_rgb.mean())
+        if luminosidade < 35 or luminosidade > 245:
+            self.ultimos_landmarks = None
+            return frame, 'Iluminação inadequada. Ajuste a luz e tente novamente.'
+
         imagem_mp = mp.Image(
             image_format=mp.ImageFormat.SRGB,
             data=frame_rgb
@@ -238,7 +244,7 @@ class Gesto:
             timestamp
         )
 
-        gesto = "Nenhum gesto reconhecido"
+        gesto = "Mão não detectada. Posicione a mão no campo da câmera."
         self.ultimos_landmarks = None
 
         if resultado.hand_landmarks:
@@ -258,6 +264,8 @@ class Gesto:
 
             if gesto_cadastrado is not None:
                 gesto = gesto_cadastrado
+            else:
+                gesto = classificar_pose(self.ultimos_landmarks) or 'Gesto não reconhecido. Reposicione a mão.'
 
         return frame, gesto
 

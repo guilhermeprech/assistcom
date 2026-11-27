@@ -1,0 +1,20 @@
+name: Testes AssistCom
+on:
+  push:
+  pull_request:
+jobs:
+  testes:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.15'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -B -m pytest -q --junitxml=output/testes/junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-testes
+          path: output/testes/junit.xml

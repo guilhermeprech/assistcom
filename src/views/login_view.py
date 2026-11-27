@@ -8,10 +8,11 @@ from src.controllers.usuario_controller import autenticar_usuario
 class LoginView:
     def __init__(self, root, ao_autenticar):
         self.root = root
+        self.root.protocol('WM_DELETE_WINDOW', self.root.destroy)
         self.ao_autenticar = ao_autenticar
 
         self.root.title("Sistema de Comunicação por Gestos")
-        self.root.geometry("400x300")
+        self.root.geometry("450x420")
 
         titulo = tk.Label(
             self.root,
@@ -51,8 +52,13 @@ class LoginView:
             command=self.entrar
         )
         botao_entrar.pack(pady=20)
+        tk.Button(root, text='Criar conta de cuidador', command=self.cadastrar).pack()
         self.entry_usuario.focus_set()
         self.root.bind("<Return>", lambda evento: self.entrar())
+
+    def cadastrar(self):
+        from src.views.cuidador_view import CuidadorView
+        CuidadorView(tk.Toplevel(self.root))
 
     def entrar(self):
         usuario = self.entry_usuario.get().strip()

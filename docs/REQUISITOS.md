@@ -1,75 +1,47 @@
 ﻿# Requisitos e estado da implementação
 
-## Objetivo e atores
+Referência de aceite: `entrega 21-08.docx`. RF01 a RF08 nesta revisão usam os
+números do Word; a numeração anterior do Markdown é documentada pela matriz.
 
-Apoiar a comunicação por gestos de pessoas com dificuldades de fala e locomoção.
-O **cuidador** autentica e configura o aplicativo. O **paciente** possui um cadastro
-assistencial e usa os gestos, sem conta própria. A versão atual é um aplicativo
-local para demonstração acadêmica.
-
-## Requisitos funcionais implementados
-
-| ID | Requisito | Comportamento atual |
+| Requisito | Implementação atual | Limites de validação |
 |---|---|---|
-| RF01 | Autenticar cuidador | Valida login e senha no banco e exige registro em `cuidadores` |
-| RF02 | Manter sessão | Guarda ID, nome, login e perfil em memória e abre o menu |
-| RF03 | Cadastrar paciente | Salva nome, idade e informações assistenciais sem criar credenciais |
-| RF04 | Editar paciente | Carrega e atualiza o cadastro vinculado ao cuidador |
-| RF05 | Vincular cadastro existente | Associa paciente sem cuidador a uma conta que ainda não tem paciente |
-| RF06 | Configurar mensagens | Salva ou substitui uma mensagem por gesto e por paciente |
-| RF07 | Iniciar captura | Abre a câmera padrão e o detector de uma mão após ação do usuário |
-| RF08 | Identificar gestos | Classifica mão aberta, punho fechado e três dedos |
-| RF09 | Exibir comunicação | Mostra vídeo, pontos da mão, gesto e mensagem configurada |
-| RF10 | Informar ausência de configuração | Exibe aviso quando o gesto identificado não tem mensagem |
-| RF11 | Encerrar captura | Libera câmera e detector ao parar, fechar sua janela ou sair pelo menu |
-| RF12 | Encerrar sessão | Fecha janelas da sessão e retorna ao login pelo botão Sair |
-| RF13 | Inicializar demonstração | Cria Maria e João vinculados somente quando não há usuários nem pacientes |
-| RF14 | Migrar banco antigo | Preserva cadastros e referências, cria backup e separa paciente de credenciais |
-| RF15 | Migrar senhas antigas | Converte valores sem o prefixo de hash para PBKDF2-SHA256 |
+| RF01 Captura | OpenCV, câmera padrão, início explícito, parada e aviso de erro | Hardware e permissões reais precisam de avaliação |
+| RF02 Cinco gestos | Mão aberta, punho fechado, um, dois e três dedos; personalizadas prioritárias | Poses estáticas, posição vertical, sem avaliação clínica |
+| RF03 Associação | Seleção de gesto e mensagem cadastrada; consulta e validação | Um texto por gesto e paciente |
+| RF04 Exibição | Texto conforme gesto; aviso de configuração ausente | Precisão depende do reconhecimento |
+| RF05 Áudio | pyttsx3 local em processo separado, cancelamento e aviso de falha | Voz depende do sistema operacional; áudio real não homologado |
+| RF06 Catálogo | Cadastro e listagem por paciente, rejeição de vazio e duplicata idempotente | Não há edição ou exclusão do catálogo independente |
+| RF07 Alteração | Substituição e consulta durante captura; cancelar descarta edição não salva | Amostras de poses recarregadas a cada 0,5 s; banco consultado a cada comunicação |
+| RF08 Falhas | Mão ausente, gesto desconhecido, iluminação média extrema e falhas da câmera | Limiares heurísticos; não mede desfoque nem oclusão com certeza |
 
 ## Regras de negócio
 
-- RN01: apenas contas com perfil de cuidador autenticam; paciente não herda `Usuario`.
-- RN02: cada cuidador possui no máximo um paciente, e cada paciente no máximo um cuidador.
-- RN03: um paciente pode permanecer sem cuidador após a migração.
-- RN04: dados e mensagens são resolvidos pelo ID do cuidador informado à camada de controle.
-- RN05: uma conta com paciente não pode vincular outro; paciente já vinculado não pode ser associado a outra conta.
-- RN06: na tela de dados, nome e idade são obrigatórios; idade é inteira e não negativa.
-- RN07: mensagens aceitam somente os três nomes de gestos definidos em `GESTOS` e texto não vazio.
-- RN08: configurar mensagens e abrir comunicação pelo menu exige paciente vinculado.
-- RN09: alterar mensagem para o mesmo par paciente/gesto atualiza o registro existente.
-- RN10: textos de mensagens são recarregados ao iniciar a câmera, sem atualização contínua durante a captura.
-- RN11: dados demonstrativos não sobrescrevem bancos já utilizados.
+1. Somente cuidador autentica. Paciente não possui senha.
+2. Cada cuidador tem no máximo um paciente; cada paciente, no máximo um cuidador.
+3. Nome e idade inteira não negativa são obrigatórios; booleano não é idade.
+4. Dados, catálogo, gestos e amostras são resolvidos pelo vínculo do cuidador.
+5. Cadastro de pose exige nome, mensagem e amostra de 63 números finitos; a tela
+   solicita dez amostras. Nome duplicado para o mesmo paciente é rejeitado.
+6. As cinco poses básicas dispensam treinamento; poses personalizadas são
+   comparadas antes das regras básicas, com limiar de distância 0,12.
+7. Mensagem vazia, seleção incompleta e mensagem de outro paciente são rejeitadas.
+8. Áudio toca ao mudar gesto ou texto, sem repetição por quadro. Sem gesto válido,
+   a comunicação anterior é removida e o áudio é interrompido.
+9. Inicialização preserva dados e preenche catálogo com textos antigos. Migração
+   de pacientes com conta cria backup e remove suas credenciais do banco ativo.
 
-## Características técnicas implementadas
+## Requisitos não funcionais
 
-| ID | Característica | Evidência no código |
-|---|---|---|
-| RT01 | Persistência local | SQLite em caminho definido a partir da localização de `database.py` |
-| RT02 | Proteção das senhas | Salt individual, PBKDF2-SHA256 com 600.000 iterações e comparação com `hmac.compare_digest` |
-| RT03 | Consultas parametrizadas | Valores de cadastro, autenticação e mensagens enviados por parâmetros SQL |
-| RT04 | Integridade de vínculos | Chaves estrangeiras habilitadas nas conexões e verificação na migração |
-| RT05 | Processamento local de imagem | OpenCV e MediaPipe; não há rotina de upload ou gravação de vídeo |
-| RT06 | Atualização pelo ciclo do Tk | Agendamento da próxima captura com `after(30, ...)`; não garante 30 FPS nem ausência de bloqueio |
-| RT07 | Recursos liberados | Tratamento de falhas de inicialização, parada da captura e fechamento da janela |
+RNF01: quadros processados localmente, sem gravação contínua nem envio externo.
+Amostras numéricas são persistidas somente no cadastro explícito de poses.
+RNF02: fontes padrão de 16 px e texto #111111 sobre branco; mensagem principal
+em 22 px. Estados desabilitados, diálogos e diferentes escalas exigem inspeção.
+RNF03: 80% das tarefas sem ajuda após orientação e ações em até três interações.
+RNF04: indicador visível de câmera ativa e falhas em até dois segundos.
+Os dois últimos exigem avaliação real; a suíte não os certifica.
 
-## Funcionalidades parciais e pendentes
+## Evoluções fora dos critérios definidos
 
-| Item | Estado atual |
-|---|---|
-| Cadastro de novas contas de cuidador | Persistência no controlador; interface preliminar sem integração nem gravação |
-| Edição de dados do cuidador | Sem fluxo funcional no menu |
-| Áudio da mensagem | `reproduzir_audio()` lança `NotImplementedError` |
-| Treinamento e cadastro de novos gestos | Não implementados; a interface configura mensagens para gestos fixos |
-| Exclusão persistente de gestos ou mensagens | Sem operação na interface; métodos do modelo apenas alteram atributos em memória |
-| Histórico de comunicação e auditoria | Não implementados |
-| Registro automático de erros de captura | Tabela existe, mas não há gravação pelo fluxo atual |
-| Identificação de iluminação inadequada | Método de mensagem existe, sem análise de imagem correspondente |
-| Vários pacientes por cuidador ou vários cuidadores por paciente | Não suportados |
-| Troca de vínculo, exclusão e exportação pela interface | Não implementadas |
-| Recuperação e alteração de senha pela interface | Não implementadas |
-| Seleção de câmera e controle de múltiplas capturas | Não implementados |
-| Acessibilidade e reconhecimento para diferentes condições motoras | Exigem avaliação e evolução; não há validação registrada na suíte |
-
-Os requisitos implementados descrevem o comportamento do código; a cobertura
-verificada e os passos de avaliação manual estão em [TESTES.md](TESTES.md).
+Múltiplos pacientes, histórico de comunicação, recuperação e alteração de senha,
+exportação, troca de vínculo e auditoria persistente não têm histórias com aceite
+fechado nesta entrega. Permanecem como evolução, sem promessa de implementação.

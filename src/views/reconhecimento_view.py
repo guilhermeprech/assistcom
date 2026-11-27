@@ -1,12 +1,14 @@
 
 import tkinter as tk
+import time
 from tkinter import messagebox
 
 import cv2
 from PIL import Image, ImageTk
 
 from src.controllers.gesto_controller import GestoController
-from src.controllers.mensagem_controller import listar_mensagens
+from src.controllers.comunicacao_controller import SessaoComunicacao
+from src.audio import ReprodutorAudio
 
 
 class ReconhecimentoView:
@@ -14,8 +16,9 @@ class ReconhecimentoView:
         self.root = root
         self.root.reconhecimento_view = self
         self.cuidador_id = cuidador_id
-        self.mensagens = {}
         self.controller = GestoController()
+        self.comunicacao = SessaoComunicacao(cuidador_id, ReprodutorAudio())
+        self.proxima_atualizacao = 0
 
         self.camera_ativa = False
         self.after_id = None
@@ -31,6 +34,10 @@ class ReconhecimentoView:
             font=("Arial", 20)
         )
         titulo.pack(pady=20)
+        self.label_estado = tk.Label(self.root, text='Câmera desligada')
+        self.label_estado.pack()
+        self.label_audio = tk.Label(self.root, text='', wraplength=630)
+        self.label_audio.pack()
 
         self.area_camera = tk.Label(
             self.root,
@@ -63,7 +70,7 @@ class ReconhecimentoView:
         self.label_mensagem = tk.Label(
             self.root,
             text="Aguardando reconhecimento...",
-            font=("Arial", 14)
+            font=("Arial", -22), wraplength=630
         )
         self.label_mensagem.pack()
 
@@ -97,7 +104,6 @@ class ReconhecimentoView:
             return
 
         try:
-            self.mensagens = listar_mensagens(self.cuidador_id)
             self.controller.carregar_gestos_cadastrados(self.cuidador_id)
             self.controller.iniciar_reconhecimento()
         except Exception as erro:
@@ -109,6 +115,8 @@ class ReconhecimentoView:
             return
 
         self.camera_ativa = True
+        self.label_estado.config(text='Câmera ativa — processamento local')
+        self.label_audio.config(text='')
 
         self.botao_iniciar.config(state="disabled")
         self.botao_parar.config(state="normal")
@@ -130,6 +138,9 @@ class ReconhecimentoView:
         self.after_id = None
 
         try:
+            if time.monotonic() >= self.proxima_atualizacao:
+                self.controller.carregar_gestos_cadastrados(self.cuidador_id)
+                self.proxima_atualizacao = time.monotonic() + 0.5
             frame, gesto = self.controller.processar_frame()
 
             if frame is None:
@@ -157,12 +168,9 @@ class ReconhecimentoView:
                 text=gesto
             )
 
-            self.label_mensagem.config(
-                text=self.mensagens.get(
-                    gesto,
-                    "Aguardando reconhecimento..."
-                )
-            )
+            mensagem, erro_audio = self.comunicacao.atualizar(gesto)
+            self.label_mensagem.config(text=mensagem)
+            self.label_audio.config(text=erro_audio)
 
         except Exception as erro:
             self.parar_camera()
@@ -187,6 +195,9 @@ class ReconhecimentoView:
             self.after_id = None
 
         self.controller.parar_reconhecimento()
+        self.comunicacao.parar()
+        self.label_estado.config(text='Câmera desligada')
+        self.label_audio.config(text='')
 
         self.imagem_camera = None
 

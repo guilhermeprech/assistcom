@@ -15,6 +15,7 @@ class CadastroMovimentoView:
 
     def __init__(self, root, cuidador_id):
         self.root = root
+        self.root.captura_view = self
         self.cuidador_id = cuidador_id
         self.reconhecimento = Gesto()
 
@@ -58,6 +59,8 @@ class CadastroMovimentoView:
             text=f"Amostras capturadas: 0/{self.TOTAL_AMOSTRAS}"
         )
         self.label_amostras.pack(pady=5)
+        self.label_estado = tk.Label(root, text='Câmera desligada')
+        self.label_estado.pack()
 
         botoes_camera = tk.Frame(self.root)
         botoes_camera.pack(pady=10)
@@ -111,6 +114,7 @@ class CadastroMovimentoView:
             return
 
         self.camera_ativa = True
+        self.label_estado.config(text='Câmera ativa — processamento local')
         self.botao_iniciar.config(state="disabled")
         self.botao_parar.config(state="normal")
 
@@ -126,7 +130,8 @@ class CadastroMovimentoView:
         self.after_id = None
 
         try:
-            frame, _ = self.reconhecimento.processar_frame()
+            frame, orientacao = self.reconhecimento.processar_frame()
+            self.label_estado.config(text=f'Câmera ativa — {orientacao}')
 
             if frame is None:
                 self.parar_camera()
@@ -243,6 +248,7 @@ class CadastroMovimentoView:
             self.after_id = None
 
         self.reconhecimento.parar_captura()
+        self.label_estado.config(text='Câmera desligada')
 
         self.imagem_camera = None
         self.area_camera.config(

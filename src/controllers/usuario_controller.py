@@ -6,9 +6,11 @@ from src.seguranca import PREFIXO, gerar_hash, verificar_senha
 
 
 def cadastrar_cuidador(cuidador):
+    if not cuidador.login.strip() or not cuidador.nome.strip() or not cuidador.senha.strip():
+        raise ValueError('Preencha nome, usuário e senha.')
     with closing(conectar()) as c, c:
         cursor = c.execute('INSERT INTO usuarios(login, senha_hash, nome) VALUES (?, ?, ?)',
-                           (cuidador.login, gerar_hash(cuidador.senha), cuidador.nome))
+                           (cuidador.login.strip(), gerar_hash(cuidador.senha), cuidador.nome.strip()))
         usuario_id = cursor.lastrowid
         c.execute('INSERT INTO cuidadores(usuario_id, email, telefone) VALUES (?, ?, ?)',
                   (usuario_id, cuidador.email, cuidador.telefone))
@@ -77,7 +79,7 @@ def vincular_paciente(cuidador_id, paciente_id):
 
 
 def salvar_dados_doente(cuidador_id, nome, idade, diagnostico, necessidades, alergias, medicacoes, observacoes):
-    if not nome.strip() or not isinstance(idade, int) or idade < 0:
+    if not nome.strip() or type(idade) is not int or idade < 0:
         raise ValueError('Informe nome e idade inteira não negativa.')
     valores = (nome.strip(), idade, diagnostico, necessidades, alergias, medicacoes, observacoes)
     with closing(conectar()) as c, c:

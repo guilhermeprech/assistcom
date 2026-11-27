@@ -1,87 +1,53 @@
-﻿# Ética, privacidade e acessibilidade
+﻿# Ética privacidade e acessibilidade
 
-## Papel do aplicativo
+O AssistCom permite ao paciente comunicar necessidades sem login. O cuidador
+combina os significados dos gestos com a pessoa assistida. Não há certificação
+clínica, garantia de interpretação da intenção ou entrega de alertas de emergência.
 
-O projeto busca permitir que o paciente expresse necessidades por gestos, com
-configuração realizada pelo cuidador. O significado de cada gesto deve ser
-combinado com a pessoa assistida sempre que possível. O paciente não precisa
-manter senha ou realizar operações de configuração para comunicar-se.
+## Dados e processamento
 
-Esta seção descreve decisões e limites da implementação, sem afirmar certificação,
-validação clínica ou conformidade legal já demonstradas pelo projeto.
+O banco armazena conta do cuidador, contato opcional, dados assistenciais do
+paciente, catálogo de mensagens, associações e amostras numéricas de poses.
+A captura de amostras exige ação explícita na tela de cadastro. Imagens são
+processadas em memória local; não há gravação contínua de quadros nem envio a
+servidor. A síntese de voz usa pyttsx3 e vozes instaladas no sistema, em processo
+local. Não há histórico persistente de comunicações nem gravação automática na
+tabela legada de erros. A mensagem falada pode ser ouvida por pessoas próximas.
 
-## Dados tratados
+## Proteções e limitações
 
-| Grupo | Dados usados ou armazenados |
-|---|---|
-| Conta | Nome, login e hash de senha do cuidador |
-| Contato | E-mail e telefone do cuidador quando cadastrados pelo controlador |
-| Paciente | Nome, idade, diagnóstico, necessidades, alergias, medicações e observações |
-| Comunicação | Gesto e mensagem configurada, com campo de descrição no esquema |
-| Imagem | Quadros da webcam e pontos da mão durante a captura |
+Senhas usam PBKDF2-SHA256 com salt individual e 600.000 iterações; comparação em
+tempo constante e sessão sem hash. SQL usa parâmetros. Dados e mensagens são
+consultados pelo vínculo do cuidador. Pacientes não possuem credenciais.
+A conta maria / 1234 é exclusivamente demonstrativa. Novas contas podem ser
+criadas pelo login. Não há recuperação de senha, bloqueio por tentativas,
+expiração de sessão nem auditoria completa.
 
-A imagem é processada localmente. O código atual não grava vídeo, fotos ou pontos
-da mão em arquivos ou no banco, nem implementa envio a serviços externos.
-Não há histórico persistente das mensagens reconhecidas. A tabela de erros existe,
-mas o processamento atual não a alimenta.
+O SQLite e o backup não são criptografados. O ID de cuidador recebido pelo
+controlador pressupõe execução local confiável; não é um limite de autorização
+contra código malicioso no computador. A listagem de pacientes sem cuidador expõe
+nomes e pressupõe responsabilidade legítima do operador. O backup da migração pode
+conter credenciais legadas; migrar o banco ativo não elimina a cópia anterior.
+Não existe política automática de retenção ou eliminação de backups.
 
-## Proteções implementadas
+## Acessibilidade e reconhecimento
 
-- Login exclusivo do cuidador; paciente separado das credenciais.
-- Hash PBKDF2-SHA256, com salt aleatório individual e 600.000 iterações.
-- Comparação de hash com `hmac.compare_digest`.
-- Consultas SQL parametrizadas para os valores informados.
-- Dados e mensagens consultados pelo vínculo da conta no fluxo normal das telas.
-- Senha oculta na entrada e ausente do dicionário de sessão.
-- Captura iniciada por clique, com opção de parada e liberação dos recursos.
-- Banco e backup de migração ignorados pelo Git.
+Fontes padrão têm 16 px; a mensagem principal tem 22 px. Texto #111111 sobre
+branco oferece contraste superior a 4,5:1. A renderização de todas as telas,
+estados e escalas ainda exige inspeção real. A câmera tem indicador textual e
+avisos para ausência da mão, pose desconhecida e iluminação extrema.
 
-## Limites de proteção
+Cinco poses básicas dependem da mão vertical e ignoram o polegar. Gestos
+personalizados utilizam amostras normalizadas de poses estáticas e distância
+heurística, sem confirmação temporal. Não representam movimentos sequenciais.
+Rotação, oclusão, tremor e limitação motora podem gerar erros. Limiares de luz não
+substituem avaliação completa das condições de captura.
 
-O SQLite não é criptografado. Pessoas com acesso ao arquivo e ao computador podem
-ler ou alterar dados fora do aplicativo. A autorização das funções locais depende
-do ID de cuidador recebido; não há servidor que proteja essas chamadas de código
-executado no próprio computador.
+A suíte verifica regras, persistência e tratamento de falhas com dispositivos
+simulados. Ela não comprova acurácia com pessoas assistidas, compreensão da voz,
+80% das tarefas sem ajuda ou aviso em dois segundos em hardware real.
+Os procedimentos de avaliação estão em `TESTES.md`.
 
-A listagem de pacientes sem cuidador permite a associação local e expõe seus nomes
-a cuidadores sem vínculo. Não há comprovação automática de responsabilidade,
-consentimento registrado ou aprovação de outro cuidador. A seleção deve ser feita
-por quem está autorizado a configurar aquele cadastro.
-
-A conta `maria` / `1234` é pública para demonstração acadêmica. Ainda não existem
-recuperação de senha, alteração de senha pelo menu, bloqueio por tentativas,
-expiração por inatividade ou trilha de auditoria.
-
-O backup da migração mantém o estado anterior e pode conter senhas legadas em
-texto e credenciais antigas de pacientes. Converter ou remover dados no banco
-ativo não remove os dados da cópia. A aplicação não implementa uma política de
-retenção ou eliminação de backups.
-
-## Acessibilidade e interpretação
-
-A retirada do login do paciente reduz a necessidade de digitação e navegação.
-Ainda assim, o uso pressupõe que ele consiga realizar algum dos três gestos
-implementados e posicionar a mão no campo da câmera. A interface continua voltada
-à operação pelo cuidador e não foi validada por testes de acessibilidade na suíte.
-
-O algoritmo não considera o polegar na decisão e depende da posição vertical dos
-dedos na imagem. Rotação, enquadramento, oclusão e limitações motoras podem gerar
-classificações incorretas. Não há confirmação temporal, indicação de confiança da
-classe, calibração individual ou gesto personalizado.
-
-As mensagens aparecem em texto; a reprodução de áudio está pendente. A detecção
-não deve ser interpretada como confirmação inequívoca da intenção do paciente.
-O projeto não implementa alertas de emergência, entrega garantida de mensagens
-ou acompanhamento remoto.
-
-## Práticas para demonstração e evolução
-
-Use dados fictícios em apresentações e testes compartilhados. Preencha apenas
-as informações necessárias para o cenário demonstrado e proteja a pasta do
-aplicativo e suas cópias. Combine mensagens compreensíveis e confirme com o
-paciente se os gestos disponíveis são adequados.
-
-Antes de ampliar o uso, permanecem como trabalho: avaliação com os usuários,
-acessibilidade, validação do reconhecimento, gestão de permissões e vínculos,
-gestão de credenciais, exclusão e exportação de dados e política de backups.
-Esses itens são necessidades de evolução, não funcionalidades já disponíveis.
+Use dados fictícios em apresentações, preencha somente informações necessárias e
+proteja o computador, o banco e as cópias. Confirme se as poses e mensagens são
+adequadas à pessoa assistida antes de utilizá-las.

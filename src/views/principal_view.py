@@ -8,9 +8,14 @@ from src.views.reconhecimento_view import ReconhecimentoView
 from src.views.cadastro_movimento_view import CadastroMovimentoView
 from src.controllers.usuario_controller import buscar_dados_doente
 from src.views.gerenciar_gestos_view import GerenciarGestosView
+from src.views.gesto_view import GestoView
 
 
 class PrincipalView:
+
+    def abrir_mensagens(self):
+        if self.tem_paciente():
+            GestoView(tk.Toplevel(self.root), self.sessao['id'])
 
     def abrir_cadastro_doente(self):
         janela_cadastro = tk.Toplevel(self.root)
@@ -54,9 +59,15 @@ class PrincipalView:
             CadastroMovimentoView(janela, self.sessao["id"])
 
     def sair(self):
-        for janela in self.root.winfo_children():
-            if isinstance(janela, tk.Toplevel):
-                view = getattr(janela, "reconhecimento_view", None)
+        def descendentes(widget):
+            for filho in widget.winfo_children():
+                yield from descendentes(filho)
+                yield filho
+
+        for janela in list(descendentes(self.root)):
+            if isinstance(janela, tk.Toplevel) and janela.winfo_exists():
+                view = (getattr(janela, "reconhecimento_view", None)
+                        or getattr(janela, 'captura_view', None))
 
                 if view:
                     view.fechar_janela()
@@ -65,13 +76,18 @@ class PrincipalView:
 
         self.ao_sair()
 
+    def fechar(self):
+        self.sair()
+        self.root.destroy()
+
     def __init__(self, root, sessao, ao_sair):
         self.root = root
         self.sessao = sessao
         self.ao_sair = ao_sair
 
         self.root.title("Sistema de Comunicação por Gestos")
-        self.root.geometry("500x550")
+        self.root.geometry("550x650")
+        self.root.protocol('WM_DELETE_WINDOW', self.fechar)
 
         titulo = tk.Label(
             self.root,
@@ -102,6 +118,8 @@ class PrincipalView:
             command=self.abrir_gerenciar_gestos
         )
         botao_gerenciar.pack(pady=10)
+        tk.Button(self.root, text='Configurar mensagens', width=25, height=2,
+                  command=self.abrir_mensagens).pack(pady=10)
 
         botao_doente = tk.Button(
             self.root,

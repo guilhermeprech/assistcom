@@ -4,6 +4,20 @@ import sys
 from pathlib import Path
 
 
+def _prioridade_voz(voz):
+    idiomas = [
+        (idioma.decode('ascii', errors='ignore') if isinstance(idioma, bytes) else idioma)
+        .lower().lstrip(bytes(range(32)).decode('ascii')).replace('_', '-')
+        for idioma in (voz.languages or [])
+    ]
+    brasileira = 'pt-br' in idiomas or 'brazil' in voz.name.lower()
+    portuguesa = brasileira or any(i == 'pt' or i.startswith('pt-') for i in idiomas)
+    if not portuguesa and 'portugu' not in voz.name.lower():
+        return 0
+    feminina = (getattr(voz, 'gender', None) or '').lower().endswith('female')
+    return 1 + brasileira + 2 * feminina
+
+
 def falar(texto):
     import pyttsx3
 
@@ -11,11 +25,9 @@ def falar(texto):
     try:
         falhas = []
         motor.connect('error', lambda name, exception: falhas.append(exception))
-        vozes = motor.getProperty('voices')
-        for voz in vozes:
-            if 'portugu' in (voz.name + str(voz.languages)).lower():
-                motor.setProperty('voice', voz.id)
-                break
+        voz = max(motor.getProperty('voices'), key=_prioridade_voz, default=None)
+        if voz is not None and _prioridade_voz(voz):
+            motor.setProperty('voice', voz.id)
         motor.say(texto)
         motor.runAndWait()
         if falhas:

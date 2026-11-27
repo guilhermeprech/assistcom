@@ -168,9 +168,14 @@ def test_audio_processo_retorna_erro_e_falar_usa_motor_local():
     audio.reproduzir('Ajuda')
     assert 'Falha de áudio' in audio.verificar_erro()
     motor = Mock()
-    motor.getProperty.return_value = [SimpleNamespace(name='Portuguese', languages=['pt'], id='pt')]
+    motor.getProperty.return_value = [
+        SimpleNamespace(name='Portuguese', languages=['pt_BR'], id='pt', gender='Male'),
+        SimpleNamespace(name='Joana', languages=['pt_PT'], id='joana', gender='VoiceGenderFemale'),
+        SimpleNamespace(name='Luciana', languages=['pt_BR'], id='luciana', gender='VoiceGenderFemale'),
+    ]
     with patch('pyttsx3.init', return_value=motor):
         falar('Preciso de água')
+    motor.setProperty.assert_called_once_with('voice', 'luciana')
     motor.say.assert_called_once_with('Preciso de água')
     motor.runAndWait.assert_called_once()
     motor.stop.assert_called_once()

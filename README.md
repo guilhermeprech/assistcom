@@ -1,5 +1,7 @@
 ﻿# AssistCom
 
+**[Relatório técnico final do AssistCom (Word)](docs/Relatorio_Final_AssistCom.docx)**
+
 Aplicativo desktop de comunicação por gestos. O cuidador configura o paciente e as
 mensagens; o paciente comunica necessidades sem login. Imagens são processadas
 localmente com OpenCV e MediaPipe. Mensagens podem ser exibidas e faladas pelo

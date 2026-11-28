@@ -33,10 +33,14 @@ O cadastro representa poses estáticas, não sequências temporais de movimento.
 Os itens citados como evolução, sem história ou critério de aceite definido
 (múltiplos pacientes, histórico, recuperação de senha, exportação e troca de vínculo),
 não são convertidos em requisitos inventados. Cadastro de cuidador existente como
-tela preliminar será integrado para permitir instalações utilizáveis além da conta demo.
+tela preliminar foi integrado na entrega de 27/11/2026.
 
 ## Evidências finais
 
 Consultar `TESTES.md` para cenários executáveis, comando único e limites da automação.
-Esta matriz registra o diagnóstico inicial; o relatório de implementação está em
-`RELATORIO_IMPLEMENTACAO.md`.
+A tabela acima preserva o diagnóstico inicial de `f02f06b`. Consulte o [relatório
+de implementação](RELATORIO_IMPLEMENTACAO.md) para as mudanças posteriores e o
+[relatório técnico final](Relatorio_Final_AssistCom.docx) para o estado da entrega.
+O catálogo foi removido do código porque a tela atual salva as frases diretamente
+nos gestos. Os critérios originais de RF03 e RF06 relacionados à seleção por lista
+permanecem registrados como não atendidos no fluxo atual.

@@ -22,13 +22,13 @@ com `python -m pip install -r requirements.txt`. Não existe build compilado.
 | HU01 | Login válido, vazio, senha incorreta, conta sem perfil e sessão sem segredo | test_bdd.py, test_autenticacao.py, test_telas.py |
 | HU02 | Criar e atualizar paciente, isolamento, nome vazio, idade negativa, texto e booleano | test_autenticacao.py, test_excecoes.py, test_bdd.py |
 | HU03 | Vínculo livre preserva dados; ocupado, inexistente ou cuidador com paciente rejeitados | test_bdd.py, test_excecoes.py |
-| HU04 / RF03, RF06 | Catálogo independente, duplicata idempotente, associação, consulta, campos vazios e mensagem alheia rejeitada | test_bdd.py, test_excecoes.py |
+| HU04 / RF03 | Associação, consulta, frase vazia, gesto inválido e isolamento entre pacientes | test_bdd.py, test_excecoes.py |
 | HU05 / RF01, RF02, RF04 | Cinco poses em quadros sintéticos, texto correspondente, ausência de configuração e gesto desconhecido | test_bdd.py, test_excecoes.py, test_telas.py |
 | RF05 | Áudio correto, mudança, repetição evitada, falha síncrona e assíncrona, texto preservado, processo encerrado | test_bdd.py, test_excecoes.py |
 | RF07 | Alteração durante captura e cancelamento preservando banco | test_bdd.py |
 | RF08 | Ausência de mão, escuridão, excesso de luz, câmera indisponível, falha de leitura e recuperação | test_bdd.py, test_excecoes.py, test_telas.py |
-| HU06 | Parada idempotente, reinício, timestamps crescentes, fechamento e saída com janela descendente | test_bdd.py, test_excecoes.py, test_telas.py |
-| HU07 | Backup, migração, IDs, vínculos, mensagens, credenciais removidas, catálogo e amostras preservados | test_autenticacao.py, test_bdd.py, test_excecoes.py |
+| HU06 | Parada idempotente, reinício, timestamps crescentes, retorno na mesma janela e liberação de recursos | test_bdd.py, test_excecoes.py, test_telas.py |
+| HU07 | Backup, migração, IDs, vínculos, mensagens, credenciais removidas e amostras preservadas | test_autenticacao.py, test_bdd.py, test_excecoes.py |
 | Cadastro personalizado | Criar, duplicata, editar, excluir, cascata, prioridade e rejeição de amostras não finitas | test_cadastro_gestos.py, test_excecoes.py |
 | RNF01, RNF02, RNF04 | Quadros em memória, política de fonte e contraste, indicador ativo e desligado | test_bdd.py, test_telas.py; inspeção de código |
 
@@ -45,14 +45,13 @@ controladores usam SQLite real nos testes de integração. Câmera e detector s�
 simulados no limite de hardware, sem substituir a lógica de processamento.
 `TelaReconhecimento` em `test_telas.py` encapsula os atributos estáveis da view,
 sem coordenadas ou seletores. Widgets são simulados: esses testes verificam fluxo,
-configuração e callbacks, não renderização real. O cancelamento usa o método real
-de recarga da configuração. A fala usa motor simulado; nenhum teste emite som.
+configuração e callbacks, não renderização real. A verificação de alterações descartadas usa o método de recarga da tela
+**Gestos e frases** com widgets simulados. A fala usa motor simulado; nenhum teste emite som.
 
 ## CI e relatórios
 
 `.github/workflows/testes.yml` instala as versões diretas fixadas no Windows com
-Python 3.15, executa pytest e publica o JUnit mesmo quando há falha. O workflow
-foi preparado localmente; execução no GitHub depende do próximo push/PR autorizado.
+Python 3.15, executa pytest e publica o JUnit mesmo quando há falha. O workflow é acionado por push ou pull request.
 `output/testes/` é ignorado pelo Git. O JUnit inclui casos parametrizados.
 Os pins diretos não constituem lock completo das dependências transitivas.
 
@@ -69,7 +68,8 @@ Os pins diretos não constituem lock completo das dependências transitivas.
 | RF02 Reconhecimento útil | Executar poses com diferentes mãos, distâncias, rotações e limitações motoras; registrar acertos e erros por pose, sem inferir validação clínica |
 | RF05 Voz audível | Ouvir mensagens em português, trocar gesto, interromper captura e testar dispositivo indisponível; confirmar texto preservado |
 
-Essas avaliações ainda não foram executadas nesta alteração. A automação não
-certifica usabilidade, precisão em usuários reais, privacidade em todo ambiente,
-layout ou cumprimento temporal em hardware. A existência de cenários automatizados
-não elimina a necessidade dos ensaios acima.
+Em 27/11/2026, Guilherme Barea e Guilherme Molon realizaram verificações em ambiente
+real, conforme o [relatório final](Relatorio_Final_AssistCom.docx). A verificação
+foi registrada sem resultados por cenário, medições ou comprovação de execução
+integral do roteiro acima. A suíte automatizada complementa essa verificação com
+cobertura de regras, persistência e fluxos simulados.

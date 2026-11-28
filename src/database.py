@@ -59,13 +59,5 @@ def criar_tabelas():
                     conexao.execute(f'DROP TABLE {tabela}_legado')
             if conexao.execute('PRAGMA foreign_key_check').fetchall():
                 raise sqlite3.IntegrityError('Vínculos inválidos no banco de dados.')
-            conexao.execute('''CREATE TABLE IF NOT EXISTS mensagens (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                doente_id INTEGER NOT NULL REFERENCES doentes(id),
-                texto TEXT NOT NULL CHECK(length(trim(texto)) > 0),
-                UNIQUE(doente_id, texto))''')
-            conexao.execute('''INSERT OR IGNORE INTO mensagens(doente_id, texto)
-                SELECT doente_id, trim(mensagem) FROM gestos
-                WHERE doente_id IS NOT NULL AND length(trim(mensagem)) > 0''')
     finally:
         conexao.close()

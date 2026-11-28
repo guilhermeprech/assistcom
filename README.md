@@ -37,9 +37,10 @@ projeto. Não há etapa de compilação: os arquivos Python são executados dire
 
 Em banco vazio, a conta de demonstração é `maria`, senha `1234`. Também é possível
 criar uma conta pelo login. O primeiro acesso de uma conta nova exige cadastrar o
-paciente. Abra **Configurar mensagens**, cadastre um texto, selecione o gesto e a
-mensagem e salve a associação. **Iniciar comunicação** abre os controles da câmera.
-**Gerenciar gestos** permite capturar, editar e excluir poses personalizadas.
+paciente. Em **Gestos e frases**, selecione um gesto, preencha **Frase falada** e
+clique em **Salvar**. Na mesma tela, **Novo movimento…** permite cadastrar uma pose
+com dez amostras. **Iniciar comunicação** abre os controles da câmera. Para editar
+ou excluir poses personalizadas, consulte o [manual de uso](docs/MANUAL_USUARIO.md).
 
 São reconhecidos cinco gestos básicos: mão aberta, punho fechado, um dedo, dois
 dedos e três dedos. A hipótese adotada para os dois gestos adicionais está na

@@ -34,9 +34,6 @@ def banco_teste(tmp_path, monkeypatch):
                 caracteristicas TEXT NOT NULL
             )
         """)
-        conexao.execute('''CREATE TABLE mensagens (
-            id INTEGER PRIMARY KEY, doente_id INTEGER, texto TEXT,
-            UNIQUE(doente_id,texto))''')
 
     monkeypatch.setattr(controller, "conectar", conectar_teste)
     monkeypatch.setattr(

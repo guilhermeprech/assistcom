@@ -45,8 +45,6 @@ def cadastrar_gesto(cuidador_id, nome, mensagem, amostras):
             )
 
             gesto_id = cursor.lastrowid
-            conexao.execute('INSERT OR IGNORE INTO mensagens(doente_id,texto) VALUES (?,?)',
-                            (doente_id, mensagem))
 
             for amostra in amostras:
                 conexao.execute(
@@ -144,8 +142,6 @@ def editar_gesto(cuidador_id, gesto_id, nome, mensagem):
                    WHERE id = ? AND doente_id = ?""",
                 (nome, mensagem, gesto_id, doente_id)
             )
-            conexao.execute('INSERT OR IGNORE INTO mensagens(doente_id,texto) VALUES (?,?)',
-                            (doente_id, mensagem))
 
 
 def excluir_gesto(cuidador_id, gesto_id):

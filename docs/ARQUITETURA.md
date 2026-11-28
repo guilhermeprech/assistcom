@@ -2,15 +2,16 @@
 
 Aplicativo Python desktop com Tkinter, SQLite, OpenCV, MediaPipe e síntese local.
 `main.py` inicializa banco, migra senhas, configura acessibilidade e controla a
-transição login/menu. Não há servidor ou etapa de build compilado.
+navegação em uma única janela pela classe `Aplicacao`. Não há servidor ou etapa de build compilado.
 
 ## Camadas
 
 | Camada | Responsabilidade |
 |---|---|
-| views | Widgets, avisos, início/parada explícitos e agendamento do Tk |
+| views | Widgets, avisos, tema compartilhado, prévia adaptável e agendamento do Tk |
+| views/configurar_gestos_view | Edição de frases dos gestos básicos e cadastro, edição e exclusão de poses personalizadas |
 | usuario_controller | Autenticação, contas, dados e vínculo do paciente |
-| mensagem_controller | Catálogo por paciente, associação e validações |
+| mensagem_controller | Frase por paciente e gesto, associação e validações |
 | cadastro_gesto_controller | Poses personalizadas, persistência de amostras, edição e exclusão |
 | comunicacao_controller | Consulta atualizada, texto de comunicação e deduplicação do áudio |
 | gesto_controller | Coordena captura e carregamento de amostras |
@@ -39,7 +40,10 @@ ou prazo máximo em hardware real. Falhas de áudio preservam a mensagem visual.
 
 ## Recursos e testes
 
-Views de reconhecimento e cadastro liberam câmera, detector e callbacks ao fechar.
-O menu percorre descendentes para fechar capturas antes de retornar ao login.
-Os testes isolam banco e dispositivos; o adaptador de tela usa atributos estáveis.
-Veja `TESTES.md` para limites, matriz e validação real pendente.
+Ao trocar de tela, voltar ou fechar o aplicativo, `Aplicacao` chama `ao_deixar` da
+tela atual antes de destruir seus widgets. Reconhecimento e cadastro usam esse
+gancho para liberar câmera, detector e agendamentos. No reconhecimento, o mesmo
+fluxo cancela a reprodução de áudio. O histórico é limpo ao entrar ou sair da sessão.
+
+A tela **Gestos e frases** edita a frase armazenada diretamente no registro do
+gesto. Consulte [Testes](TESTES.md) para a cobertura e os limites da verificação.

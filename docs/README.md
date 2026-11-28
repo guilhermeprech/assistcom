@@ -7,6 +7,7 @@ código e no banco. Somente o cuidador possui credenciais de acesso.
 | Documento | Conteúdo |
 |---|---|
 | [Apresentação e instalação](../README.md) | Objetivo, dependências, execução e demonstração |
+| [Relatório técnico final (Word)](Relatorio_Final_AssistCom.docx) | Entrega acadêmica, implementação, validação e participação técnica |
 | [Manual de uso](MANUAL_USUARIO.md) | Telas, configuração de mensagens e problemas comuns |
 | [Requisitos](REQUISITOS.md) | Funcionalidades implementadas, regras e pendências |
 | [Histórias de usuários](HISTORIAS_USUARIOS.md) | Necessidades atendidas e critérios de aceitação |
@@ -21,5 +22,4 @@ código e no banco. Somente o cuidador possui credenciais de acesso.
 | [Colaboração](../CONTRIBUTING.md) | Regras de trabalho da equipe |
 
 Os registros de autoria e responsabilidades iniciais estão em [equipe/](equipe/).
-O relatório em `output/pdf/` é um artefato separado e pode retratar uma versão
-anterior. Os documentos Markdown devem acompanhar mudanças nas funcionalidades.
+O relatório técnico final registra a versão entregue em 27/11/2026.

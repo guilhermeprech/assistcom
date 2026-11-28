@@ -26,27 +26,22 @@ def test_paciente_invalido_nao_altera_dados(ambiente, nome, idade):
     assert usuarios.buscar_dados_doente(ambiente.ana)[:2] == ('Paciente', 65)
 
 
-def test_catalogo_isolado_e_validacao_de_associacoes(ambiente):
+def test_frases_isoladas_e_validacao_de_gestos(ambiente):
     usuarios.cadastrar_doente(Doente('Outro', idade=50), ambiente.bia)
-    mensagem_id = mensagens.cadastrar_mensagem(ambiente.ana, 'Água')
-    assert mensagens.cadastrar_mensagem(ambiente.ana, ' Água ') == mensagem_id
-    assert mensagens.listar_catalogo(ambiente.bia) == []
-    for cuidador, gesto, id_mensagem in (
-        (ambiente.bia, 'Mao aberta', mensagem_id),
-        (ambiente.ana, '', mensagem_id),
-        (ambiente.ana, 'Inexistente', mensagem_id),
-        (ambiente.ana, 'Mao aberta', 99999),
-    ):
+    mensagens.salvar_mensagem(ambiente.ana, 'Mao aberta', 'Água')
+    mensagens.salvar_mensagem(ambiente.bia, 'Mao aberta', 'Ajuda')
+    for gesto in ('', 'Inexistente'):
         with pytest.raises(ValueError):
-            mensagens.associar_mensagem(cuidador, gesto, id_mensagem)
-    assert mensagens.listar_mensagens(ambiente.ana) == {}
+            mensagens.salvar_mensagem(ambiente.ana, gesto, 'Outra frase')
+    assert mensagens.listar_mensagens(ambiente.ana) == {'Mao aberta': 'Água'}
+    assert mensagens.listar_mensagens(ambiente.bia) == {'Mao aberta': 'Ajuda'}
 
 
 def test_exigir_paciente_e_cuidador_valido(ambiente):
     with pytest.raises(ValueError):
-        mensagens.cadastrar_mensagem(ambiente.bia, 'Água')
+        mensagens.salvar_mensagem(ambiente.bia, 'Mao aberta', 'Água')
     with pytest.raises(ValueError):
-        mensagens.listar_catalogo(99999)
+        mensagens.listar_mensagens(99999)
     with pytest.raises(ValueError):
         usuarios.vincular_paciente(ambiente.ana, ambiente.paciente)
     with pytest.raises(ValueError):
@@ -70,7 +65,7 @@ def test_gesto_personalizado_tem_prioridade_e_preserva_amostras(ambiente, camera
     assert gesto.processar_frame()[1] == 'Meu sinal'
     database.criar_tabelas()
     assert cadastro.listar_gestos(ambiente.ana)[0][3] == 1
-    assert mensagens.listar_catalogo(ambiente.ana)[0][1] == 'Atendimento'
+    assert mensagens.listar_mensagens(ambiente.ana) == {'Meu sinal': 'Atendimento'}
     with pytest.raises(ValueError):
         cadastro.editar_gesto(ambiente.bia, id_gesto, 'Outro', 'Outro')
     with pytest.raises(ValueError):

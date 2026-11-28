@@ -11,7 +11,7 @@ from src.controllers import usuario_controller as usuarios
 from src.controllers import mensagem_controller as mensagens
 from src.controllers.comunicacao_controller import SessaoComunicacao
 from src.models.doente import Doente
-from src.views.gesto_view import GestoView
+from src.views.configurar_gestos_view import ConfigurarGestosView
 
 scenarios('features/assistcom.feature')
 
@@ -88,27 +88,25 @@ def responsavel(contexto):
     assert usuarios.buscar_dados_doente(contexto.ambiente.bia) is None
 
 
-@when(parsers.parse('cadastrar "{texto}" no catálogo e associar a "{gesto}"'))
-def cadastrar_associar(contexto, texto, gesto):
-    contexto.mensagem_id = mensagens.cadastrar_mensagem(contexto.ambiente.ana, texto)
-    mensagens.associar_mensagem(contexto.ambiente.ana, gesto, contexto.mensagem_id)
+@when(parsers.parse('salvar a frase "{texto}" para o gesto "{gesto}"'))
+def salvar_frase(contexto, texto, gesto):
+    mensagens.salvar_mensagem(contexto.ambiente.ana, gesto, texto)
 
 
-@then('a mensagem deverá estar no catálogo e na configuração do gesto')
-def catalogo(contexto):
-    assert mensagens.listar_catalogo(contexto.ambiente.ana) == [(contexto.mensagem_id, 'Preciso de água')]
+@then('a mensagem deverá estar na configuração do gesto')
+def frase_salva(contexto):
     assert mensagens.listar_mensagens(contexto.ambiente.ana) == {'Mao aberta': 'Preciso de água'}
 
 
-@when('tentar cadastrar uma mensagem vazia')
+@when('tentar salvar uma frase vazia para um gesto')
 def vazio(contexto):
-    with pytest.raises(ValueError, match='obrigatória'):
-        mensagens.cadastrar_mensagem(contexto.ambiente.ana, '   ')
+    with pytest.raises(ValueError, match='preencha a mensagem'):
+        mensagens.salvar_mensagem(contexto.ambiente.ana, 'Mao aberta', '   ')
 
 
 @then('nenhum registro de mensagem deverá ser criado')
 def sem_registro(contexto):
-    assert mensagens.listar_catalogo(contexto.ambiente.ana) == []
+    assert mensagens.listar_mensagens(contexto.ambiente.ana) == {}
 
 
 @given(parsers.parse('uma câmera simulada com {dedos:d} dedos estendidos'))
@@ -176,16 +174,22 @@ def nova_mensagem(contexto):
     assert [chamada.args[0] for chamada in contexto.audio.reproduzir.call_args_list] == ['Preciso de água', 'Estou com frio']
 
 
-@when('selecionar outra mensagem e cancelar a alteração')
-def cancelar(contexto):
-    mensagens.cadastrar_mensagem(contexto.ambiente.ana, 'Estou com frio')
-    view = GestoView.__new__(GestoView)
+@when('reabrir a configuração do gesto sem salvar uma nova frase')
+def recarregar_frase(contexto):
+    view = ConfigurarGestosView.__new__(ConfigurarGestosView)
     view.cuidador_id = contexto.ambiente.ana
     view.gesto = Mock()
     view.gesto.get.return_value = 'Mao aberta'
+    view.gesto.current.return_value = 1
     view.mensagem = Mock()
-    view.carregar()
-    view.mensagem.set.assert_called_once_with('Preciso de água')
+    view.mensagem.get.return_value = 'Estou com frio'
+    view.parar_camera = Mock()
+    view.amostras = []
+    for atributo in ('nome', 'label_amostras', 'botao_iniciar',
+                     'botoes_camera', 'label_estado', 'excluir'):
+        setattr(view, atributo, Mock())
+    view.carregar('Mao aberta')
+    view.mensagem.insert.assert_called_once_with(0, 'Preciso de água')
 
 
 @then('a associação anterior deverá permanecer no banco')

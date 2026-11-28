@@ -39,16 +39,16 @@ Funcionalidade: Comunicação assistida por gestos
     Quando a cuidadora Bia tentar vincular o paciente de Ana
     Então o vínculo deverá ser rejeitado sem alterar o responsável
 
-  @HU04 @RF03 @RF06
-  Cenário: Cadastrar e selecionar uma mensagem personalizada
+  @HU04 @RF03
+  Cenário: Salvar a frase de um gesto
     Dado um cuidador com paciente cadastrado
-    Quando cadastrar "Preciso de água" no catálogo e associar a "Mao aberta"
-    Então a mensagem deverá estar no catálogo e na configuração do gesto
+    Quando salvar a frase "Preciso de água" para o gesto "Mao aberta"
+    Então a mensagem deverá estar na configuração do gesto
 
-  @RF06
+  @RF03
   Cenário: Rejeitar mensagem vazia
     Dado um cuidador com paciente cadastrado
-    Quando tentar cadastrar uma mensagem vazia
+    Quando tentar salvar uma frase vazia para um gesto
     Então nenhum registro de mensagem deverá ser criado
 
   @HU05 @RF01 @RF02 @RF04 @RNF01
@@ -88,7 +88,7 @@ Funcionalidade: Comunicação assistida por gestos
   @RF07
   Cenário: Cancelar uma alteração sem salvar
     Dado a mensagem "Preciso de água" associada ao gesto "Mao aberta"
-    Quando selecionar outra mensagem e cancelar a alteração
+    Quando reabrir a configuração do gesto sem salvar uma nova frase
     Então a associação anterior deverá permanecer no banco
 
   @RF08

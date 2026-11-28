@@ -7,7 +7,8 @@ clínica, garantia de interpretação da intenção ou entrega de alertas de eme
 ## Dados e processamento
 
 O banco armazena conta do cuidador, contato opcional, dados assistenciais do
-paciente, catálogo de mensagens, associações e amostras numéricas de poses.
+paciente, frases associadas a gestos e amostras numéricas de poses. Bancos
+anteriores também podem conter textos do catálogo legado.
 A captura de amostras exige ação explícita na tela de cadastro. Imagens são
 processadas em memória local; não há gravação contínua de quadros nem envio a
 servidor. A síntese de voz usa pyttsx3 e vozes instaladas no sistema, em processo
@@ -32,9 +33,9 @@ Não existe política automática de retenção ou eliminação de backups.
 
 ## Acessibilidade e reconhecimento
 
-Fontes padrão têm 16 px; a mensagem principal tem 22 px. Texto #111111 sobre
-branco oferece contraste superior a 4,5:1. A renderização de todas as telas,
-estados e escalas ainda exige inspeção real. A câmera tem indicador textual e
+O tema usa fonte padrão de 16 px, mensagem principal de 22 px e texto #062C4D
+sobre superfícies claras. O contraste precisa ser verificado por estado e escala
+para comprovar a meta de 4,5:1. A câmera tem indicador textual e
 avisos para ausência da mão, pose desconhecida e iluminação extrema.
 
 Cinco poses básicas dependem da mão vertical e ignoram o polegar. Gestos

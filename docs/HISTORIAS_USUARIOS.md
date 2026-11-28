@@ -31,8 +31,13 @@ Como cuidador, quero adaptar os significados dos gestos à rotina do paciente.
 É necessário paciente. A configuração oferece os cinco gestos básicos e os
 personalizados existentes. Mensagens vazias são rejeitadas. É possível cadastrar
 texto independentemente do gesto, consultar o catálogo e selecionar a mensagem.
-O salvamento mantém uma associação por par paciente/gesto. Cancelar recarrega a
+O salvamento mantém uma associação por par paciente/gesto. Cancelar preserva a
 associação anterior. O catálogo é isolado por paciente.
+
+Na implementação atual, **Gestos e frases** permite editar a frase diretamente e
+sair sem salvar. O cadastro independente e a seleção pela lista do catálogo são
+critérios originais da história. O catálogo foi removido do código após a mudança
+para a edição direta da frase por gesto.
 
 ## HU05 Comunicar uma necessidade
 
@@ -47,17 +52,17 @@ Falha na síntese mantém o texto e informa o problema.
 
 ## HU06 Parar e sair
 
-Como cuidador, quero encerrar captura e sessão. Parar ou fechar a janela libera
-câmera, detector, agendamento e áudio. É possível reiniciar. Sair fecha também
-janelas de captura abertas dentro do gerenciador e retorna ao login. Fechar o
-menu encerra o aplicativo. Dados salvos permanecem.
+Como cuidador, quero encerrar captura e sessão. Parar a câmera ou sair da tela de
+captura libera câmera, detector, agendamentos e áudio quando aplicável. É possível
+reiniciar a captura. **Voltar** e `Esc` retornam à tela anterior. **Sair** no menu
+encerra a sessão e retorna ao login. Fechar a janela principal encerra o aplicativo.
+Dados salvos permanecem.
 
 ## HU07 Atualizar sem perder cadastros
 
 Como responsável pela instalação, quero migrar o banco antigo preservando dados.
 A migração cria backup, mantém IDs, informações e vínculos; remove credenciais
-exclusivas de pacientes. Inicialização repetida não duplica dados. O catálogo é
-preenchido com mensagens existentes sem apagar gestos ou amostras.
+exclusivas de pacientes. Inicialização repetida preserva os gestos, suas frases e amostras.
 
 ## Histórias da entrega 21 08
 

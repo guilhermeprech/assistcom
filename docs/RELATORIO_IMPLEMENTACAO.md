@@ -3,7 +3,8 @@
 A auditoria partiu do commit f02f06b, após o pull solicitado. Foram comparadas
 as sete histórias do repositório e as oito histórias funcionais da entrega de
 21/08. A matriz inicial foi registrada antes da codificação. Os IDs RF usados
-neste relatório são os do Word, preservado sem alteração.
+neste relatório são os do documento original de requisitos. A tabela a seguir
+registra as correções de `f777d60`. A seção seguinte descreve a interface da entrega.
 
 ## Lacunas e alterações
 
@@ -22,11 +23,24 @@ neste relatório são os do Word, preservado sem alteração.
 | Dependências incompatíveis com Python local | requirements.txt | Versões diretas compatíveis com ambiente Python 3.15.1 e dependências de BDD/voz declaradas |
 | Sem BDD executável e sem pipeline | tests/features/assistcom.feature; tests/test_bdd.py; pytest.ini; .github/workflows/testes.yml | Cenários em português, um comando e relatório JUnit |
 
+## Interface e áudio na entrega
+
+O commit `61ad6e4` centralizou a navegação em uma janela, adicionou tema e marca
+compartilhados e adaptou o tamanho da prévia de câmera à janela. **Gestos e frases**
+passou a reunir edição direta da frase, cadastro com dez amostras, edição e exclusão
+de poses personalizadas. Na revisão posterior, o catálogo e a tela antiga foram
+retirados do código porque o fluxo de comunicação já salva e consulta as frases
+diretamente nos gestos. A seleção de mensagens por catálogo permanece como critério
+original de RF03 e RF06, fora do fluxo atual.
+
+O commit `ecbdd3d` ajustou o sintetizador para priorizar vozes femininas em
+português. Entre opções com a mesma preferência de gênero, a variante brasileira
+tem prioridade. A seleção depende das vozes instaladas no sistema.
+
 ## Detalhes de implementação
 
-A tabela mensagens mantém um catálogo por paciente; o texto selecionado é copiado
-para gestos.mensagem por compatibilidade. A inicialização importa textos antigos
-sem duplicá-los. A edição de pose também disponibiliza sua mensagem no catálogo.
+O fluxo atual salva e consulta a frase em `gestos.mensagem`. A tabela do catálogo
+legado, quando presente em bancos existentes, é preservada e fica sem uso.
 
 O serviço de comunicação recebe áudio e consulta como dependências substituíveis
 nos testes. A identidade de uma comunicação é o par gesto/texto. Somente uma nova
@@ -52,18 +66,20 @@ documentado. A automação não requer webcam nem emite áudio.
 Os testes originais foram mantidos e adaptados à lista de cinco gestos e às novas
 tabelas. O fixture de migração foi corrigido para realmente reproduzir somente o
 esquema antigo, sem tabelas remanescentes da inicialização nova.
-O resultado final da execução local está em `../output/testes/junit.xml` (gerado,
-ignorado pelo Git). `pip check` não encontrou dependências incompatíveis.
-A configuração CI está preparada, mas não foi executada no GitHub nesta tarefa.
+Na revisão da versão `ecbdd3d`, a execução local registrou **69 testes aprovados
+em 22,04 segundos**. O comando do [plano de testes](TESTES.md) gera um novo JUnit.
+O workflow no GitHub Actions executa os testes a cada push ou pull request.
 
 A suíte simula câmera, detector, widgets e motor de voz, enquanto usa banco SQLite
 real e temporário para integração. Não substitui testes com hardware e pessoas.
-RNF03 e os prazos/indicadores em hardware, renderização completa, precisão motora
-e qualidade audível permanecem sem comprovação. O roteiro está em `TESTES.md`.
+Guilherme Barea e Guilherme Molon realizaram verificações em ambiente real em
+27/11/2026, registradas no [relatório final](Relatorio_Final_AssistCom.docx).
+Resultados por cenário e medições de usabilidade, latência e desempenho com o
+público-alvo não estão documentados. O roteiro está em [Testes](TESTES.md).
 
 Recuperação de senha, múltiplos pacientes, histórico, exportação e troca de vínculo
 são evoluções sem critérios fechados nas histórias analisadas. Não foram inventados
-fluxos nem considerados requisitos entregues. Nenhum commit ou push foi realizado.
+fluxos nem considerados requisitos entregues.
 
 ## Referências técnicas consultadas
 

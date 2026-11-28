@@ -87,7 +87,7 @@ class AutenticacaoTests(unittest.TestCase):
     def test_migracao_preserva_vinculos_mensagens_e_paciente_sem_cuidador(self):
         with closing(database.conectar()) as c, c:
             c.execute('PRAGMA foreign_keys = OFF')
-            for tabela in ('mensagens', 'amostras_gestos', 'erros_captura', 'gestos', 'cuidadores', 'doentes', 'usuarios'):
+            for tabela in ('amostras_gestos', 'erros_captura', 'gestos', 'cuidadores', 'doentes', 'usuarios'):
                 c.execute(f'DROP TABLE {tabela}')
             c.execute('CREATE TABLE usuarios(id INTEGER PRIMARY KEY, login TEXT UNIQUE, senha_hash TEXT, nome TEXT)')
             c.execute('CREATE TABLE doentes(usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id), observacoes TEXT, diagnostico TEXT, necessidades TEXT, idade INTEGER, alergias TEXT, medicacoes TEXT)')
